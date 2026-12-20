@@ -20,11 +20,24 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
+	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 )
 
 var warnCounts = map[string]int{}
+
+
+func parseJID(s string) (types.JID, error) {
+	s = strings.TrimSpace(strings.ReplaceAll(s, "+", ""))
+	if strings.Contains(s, "@") {
+		return types.ParseJID(s)
+	}
+	if s == "" {
+		return types.EmptyJID, fmt.Errorf("empty jid")
+	}
+	return types.NewJID(s, types.DefaultUserServer), nil
+}
 
 func httpGetText(u string) string {
 	c := &http.Client{Timeout: 20 * time.Second}
@@ -319,6 +332,171 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 			replyMessage(client, v, "🔗 *Group Link:*\n"+link)
 		} else {
 			replyMessage(client, v, "❌ Link nahi mila, bot ko admin banao.")
+		}
+
+	case "lyrics":
+		if args == "" {
+			replyMessage(client, v, "🎵 Example: `.lyrics song name`")
+			return true
+		}
+		txt := httpGetText("https://api.lyrics.ovh/v1/" + url.PathEscape(args))
+		var l struct{ Lyrics string }
+		if json.Unmarshal([]byte(txt), &l) == nil && l.Lyrics != "" {
+			lyr := l.Lyrics
+			if len(lyr) > 3000 {
+				lyr = lyr[:3000] + "..."
+			}
+			replyMessage(client, v, "🎵 *Lyrics: "+args+"*\n\n"+lyr)
+		} else {
+			replyMessage(client, v, "❌ Lyrics nahi mile. Artist + song likho, maslan `.lyrics Atif Aslam Tajdar`")
+		}
+	case "prayertime", "namaz":
+		city := args
+		if city == "" {
+			city = "Lahore"
+		}
+		txt := httpGetText("https://api.aladhan.com/v1/timingsByCity?city=" + url.QueryEscape(city) + "&country=PK&method=1")
+		var pr struct {
+			Data struct {
+				Timings map[string]string
+			}
+		}
+		if json.Unmarshal([]byte(txt), &pr) == nil && len(pr.Data.Timings) > 0 {
+			t := pr.Data.Timings
+			replyMessage(client, v, fmt.Sprintf("🕌 *Namaz Timings — %s*\n🌅 Fajr: %s\n☀️ Dhuhr: %s\n🌤️ Asr: %s\n🌇 Maghrib: %s\n🌙 Isha: %s", city, t["Fajr"], t["Dhuhr"], t["Asr"], t["Maghrib"], t["Isha"]))
+		} else {
+			replyMessage(client, v, "❌ Sheher ka naam check karo.")
+		}
+	case "quran":
+		txt := httpGetText("https://api.alquran.cloud/v1/ayah/random/editions/quran-uthmani,en.asad")
+		var q struct {
+			Data []struct {
+				Text   string
+				Number int
+				Surah  struct {
+					EnglishName string
+					Number      int
+				}
+			}
+		}
+		if json.Unmarshal([]byte(txt), &q) == nil && len(q.Data) >= 2 {
+			replyMessage(client, v, fmt.Sprintf("📖 *Quran — %s (%d)*\n\n%s\n\n%s", q.Data[0].Surah.EnglishName, q.Data[0].Surah.Number, q.Data[0].Text, q.Data[1].Text))
+		} else {
+			replyMessage(client, v, "📖 *Quran*\n\"Beshak Allah sabr karne walon ke sath hai.\" (Al-Baqarah 2:153)")
+		}
+	case "hadith":
+		hadiths := []string{
+			"📜 *Hadith*\n\"Tum mein se behtareen wo hai jo Quran seekhe aur sikhaye.\" (Bukhari)",
+			"📜 *Hadith*\n\"Safai iman ka hissa hai.\" (Muslim)",
+			"📜 *Hadith*\n\"Jo Allah aur aakhirat ke din par iman rakhta hai, wo achi baat kahe ya khamosh rahe.\" (Bukhari)",
+			"📜 *Hadith*\n\"Aasaniyan paida karo, mushkilaat na banao.\" (Bukhari)",
+		}
+		replyMessage(client, v, hadiths[time.Now().Unix()%int64(len(hadiths))])
+	case "github":
+		if args == "" {
+			replyMessage(client, v, "🐙 Example: `.github slamlegend410-web`")
+			return true
+		}
+		txt := httpGetText("https://api.github.com/users/" + url.PathEscape(args))
+		var g struct {
+			Login, Name, Bio string
+			PublicRepos      int `json:"public_repos"`
+			Followers        int
+			Following        int
+		}
+		if json.Unmarshal([]byte(txt), &g) == nil && g.Login != "" {
+			replyMessage(client, v, fmt.Sprintf("🐙 *GitHub: %s*\n👤 %s\n📝 %s\n📦 Repos: %d\n👥 Followers: %d | Following: %d", g.Login, g.Name, g.Bio, g.PublicRepos, g.Followers, g.Following))
+		} else {
+			replyMessage(client, v, "❌ GitHub user nahi mila.")
+		}
+	case "ip":
+		if args == "" {
+			replyMessage(client, v, "🌍 Example: `.ip 8.8.8.8`")
+			return true
+		}
+		txt := httpGetText("http://ip-api.com/json/" + url.PathEscape(args))
+		var ip struct {
+			Country, RegionName, City, ISP, Query string
+		}
+		if json.Unmarshal([]byte(txt), &ip) == nil && ip.Country != "" {
+			replyMessage(client, v, fmt.Sprintf("🌍 *IP Info: %s*\n🏳️ Country: %s\n🏙️ City: %s, %s\n📡 ISP: %s", ip.Query, ip.Country, ip.City, ip.RegionName, ip.ISP))
+		} else {
+			replyMessage(client, v, "❌ IP info nahi mili.")
+		}
+	case "getpp", "profile":
+		target := strings.TrimSpace(strings.ReplaceAll(args, "@", ""))
+		if target == "" {
+			target = v.Info.Sender.User
+		}
+		jid, err := parseJID(target)
+		if err != nil {
+			replyMessage(client, v, "❌ Number ghalat hai.")
+			return true
+		}
+		pic, err := client.GetProfilePictureInfo(context.Background(), jid, nil)
+		if err == nil && pic != nil && pic.URL != "" {
+			if !sendImageURL(client, v, pic.URL, "🖼️ Profile Picture: +"+target) {
+				replyMessage(client, v, "🖼️ "+pic.URL)
+			}
+		} else {
+			replyMessage(client, v, "❌ Profile pic nahi mili (private ho sakti hai).")
+		}
+	case "poll":
+		parts := strings.Split(args, "|")
+		if len(parts) < 3 {
+			replyMessage(client, v, "📊 Example: `.poll Best bot? | LEGEND | Dusra`")
+			return true
+		}
+		options := []string{}
+		for _, o := range parts[1:] {
+			options = append(options, strings.TrimSpace(o))
+		}
+		pollMsg := client.BuildPollCreation(strings.TrimSpace(parts[0]), options, 1)
+		client.SendMessage(context.Background(), v.Info.Chat, pollMsg)
+	case "broadcast":
+		if !v.Info.IsFromMe {
+			replyMessage(client, v, "❌ Ye sirf owner ke liye hai.")
+			return true
+		}
+		if args == "" {
+			replyMessage(client, v, "📢 Example: `.broadcast Assalam o Alaikum sab ko!`")
+			return true
+		}
+		if CRMDB == nil {
+			replyMessage(client, v, "❌ Database connected nahi.")
+			return true
+		}
+		rows, err := CRMDB.Query("SELECT DISTINCT chat_jid FROM crm_chats LIMIT 100")
+		if err != nil {
+			replyMessage(client, v, "❌ Chats nahi mile.")
+			return true
+		}
+		defer rows.Close()
+		sent := 0
+		for rows.Next() {
+			var chatJID string
+			if rows.Scan(&chatJID) != nil || chatJID == "" {
+				continue
+			}
+			jid, jerr := parseJID(chatJID)
+			if jerr != nil {
+				continue
+			}
+			if _, serr := client.SendMessage(context.Background(), jid, &waProto.Message{Conversation: proto.String("📢 *LEGEND x HINA Broadcast*\n\n" + args)}); serr == nil {
+				sent++
+			}
+			time.Sleep(2 * time.Second)
+		}
+		replyMessage(client, v, fmt.Sprintf("✅ Broadcast %d chats ko bhej diya.", sent))
+	case "setbio":
+		if !v.Info.IsFromMe {
+			replyMessage(client, v, "❌ Ye sirf owner ke liye hai.")
+			return true
+		}
+		if err := client.SetStatusMessage(context.Background(), args); err == nil {
+			replyMessage(client, v, "✅ Bio update ho gaya: "+args)
+		} else {
+			replyMessage(client, v, "❌ Bio update nahi hua.")
 		}
 	default:
 		return false
