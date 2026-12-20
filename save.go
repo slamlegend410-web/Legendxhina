@@ -105,6 +105,12 @@ func createCRMTables() {
 			is_admin BOOLEAN,
 			created_at BIGINT
 		);`,
+		`CREATE TABLE IF NOT EXISTS crm_media (
+			msg_id TEXT PRIMARY KEY,
+			media_type TEXT,
+			data BYTEA,
+			created_at BIGINT
+		);`,
 		`CREATE TABLE IF NOT EXISTS crm_vip_keys (
 			key_string TEXT PRIMARY KEY,
 			allowed_bots TEXT,
@@ -180,19 +186,23 @@ func ProcessAndSaveMessage(client *whatsmeow.Client, botJID, msgID, chatJID, sen
 		`, botJID, chatJID, previewText, timestamp)
 	}
 
-	// 3. میڈیا ہینڈلنگ اور کیٹ باکس اپلوڈ
+	// 3. Media handling: bytes seedha Postgres mein save karo (catbox band hai)
 	mediaURL := ""
 	if hasMedia && mediaMsg != nil {
 		downloadable, ok := mediaMsg.(whatsmeow.DownloadableMessage)
 		if ok {
 			mediaBytes, err := client.Download(context.Background(), downloadable)
-			if err == nil && len(mediaBytes) > 0 {
-				ext := getExtension(mediaType)
-				fileName := fmt.Sprintf("media_%d%s", time.Now().UnixNano(), ext)
-				
-				uploadedURL := uploadToCatbox(mediaBytes, fileName)
-				if uploadedURL != "" {
-					mediaURL = uploadedURL
+			if err != nil {
+				fmt.Printf("⚠️ [MEDIA SAVE] Download failed (%s): %v\n", mediaType, err)
+			} else if len(mediaBytes) > 0 {
+				_, dbErr := CRMDB.Exec(
+					"INSERT INTO crm_media (msg_id, media_type, data, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT (msg_id) DO NOTHING",
+					msgID, mediaType, mediaBytes, timestamp)
+				if dbErr != nil {
+					fmt.Printf("⚠️ [MEDIA SAVE] DB save failed: %v\n", dbErr)
+				} else {
+					mediaURL = "db:" + msgID
+					fmt.Printf("✅ [MEDIA SAVE] %s save ho gaya (%d bytes)\n", mediaType, len(mediaBytes))
 				}
 			}
 		}

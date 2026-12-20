@@ -347,9 +347,22 @@ func handleVV(client *whatsmeow.Client, v *events.Message) {
 
 	// Fallback: quoted media download na ho to database mein saved copy use karo
 	if len(data) == 0 && CRMDB != nil && extMsg.ContextInfo.GetStanzaID() != "" {
+		// Pehle Postgres mein saved media bytes dekho
+		var savedBytes []byte
+		var savedKind string
+		row := CRMDB.QueryRow("SELECT data, media_type FROM crm_media WHERE msg_id = $1", extMsg.ContextInfo.GetStanzaID())
+		if scanErr := row.Scan(&savedBytes, &savedKind); scanErr == nil && len(savedBytes) > 0 {
+			data = savedBytes
+			if mediaKind == "" {
+				mediaKind = savedKind
+			}
+			fmt.Println("✅ [VV] Media database se mil gaya")
+		}
+	}
+	if len(data) == 0 && CRMDB != nil && extMsg.ContextInfo.GetStanzaID() != "" {
 		var mediaURL, savedType string
 		row := CRMDB.QueryRow("SELECT media_url, media_type FROM crm_messages WHERE msg_id = $1", extMsg.ContextInfo.GetStanzaID())
-		if scanErr := row.Scan(&mediaURL, &savedType); scanErr == nil && mediaURL != "" {
+		if scanErr := row.Scan(&mediaURL, &savedType); scanErr == nil && mediaURL != "" && !strings.HasPrefix(mediaURL, "db:") {
 			if resp, httpErr := http.Get(mediaURL); httpErr == nil {
 				defer resp.Body.Close()
 				if body, readErr := io.ReadAll(resp.Body); readErr == nil && len(body) > 0 {

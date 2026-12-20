@@ -777,7 +777,7 @@
   }
 
   function mediaHTML(m) {
-    if (!m.media_url) return '';
+    if (!m.media_url || m.media_url.startsWith('db:')) return '';
     const url = escapeHtml(m.media_url);
     const t = (m.media_type || '').toLowerCase();
     if (t.includes('image') || t.includes('sticker')) return '<img src="' + url + '" alt="photo" loading="lazy">';
