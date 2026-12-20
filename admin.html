@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEGEND x HINA — Admin Panel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f; --card: #14141d; --card2: #1b1b28; --border: #2a2a3d;
+    --gold: #f5c542; --gold2: #ffdf80; --text: #f2f2f7; --muted: #9a9ab0;
+    --green: #2ecc71; --red: #ff5a5a; --blue: #4da3ff;
+  }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  .hidden { display: none !important; }
+  button { cursor: pointer; font-family: inherit; }
+  input, select { font-family: inherit; }
+
+  /* ---------- Login ---------- */
+  #loginView { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: radial-gradient(700px 400px at 50% -10%, rgba(245,197,66,.16), transparent 60%), var(--bg); }
+  .login-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 36px 30px;
+    width: 100%; max-width: 400px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .crown { font-size: 46px; line-height: 1; }
+  .login-card h1 { font-size: 22px; letter-spacing: .5px; margin: 12px 0 4px;
+    background: linear-gradient(90deg, var(--gold), var(--gold2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .login-card p { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+  .field { text-align: left; margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .6px; }
+  .field input[type="text"], .field input[type="password"] {
+    width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); font-size: 15px; outline: none; }
+  .field input:focus { border-color: var(--gold); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .btn-gold { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700;
+    background: linear-gradient(90deg, var(--gold), var(--gold2)); color: #1a1400; transition: transform .12s, opacity .12s; }
+  .btn-gold:hover { transform: translateY(-1px); }
+  .btn-gold:disabled { opacity: .55; cursor: wait; transform: none; }
+  .error-box { background: rgba(255,90,90,.12); border: 1px solid rgba(255,90,90,.45); color: #ffb3b3;
+    border-radius: 12px; padding: 11px 13px; font-size: 13px; margin-bottom: 14px; text-align: left; }
+  .back-link { display: inline-block; margin-top: 18px; color: var(--muted); font-size: 13px; text-decoration: none; }
+  .back-link:hover { color: var(--gold); }
+
+  /* ---------- Dashboard ---------- */
+  header.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 14px 20px; background: rgba(10,10,15,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .4px; }
+  .brand .crown { font-size: 26px; }
+  .brand small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; }
+  .btn { padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 13px; font-weight: 600; }
+  .btn:hover { border-color: var(--gold); color: var(--gold2); }
+  .btn-danger:hover { border-color: var(--red); color: var(--red); }
+  main { max-width: 1080px; margin: 0 auto; padding: 22px 18px 60px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+  .stat .num { font-size: 30px; font-weight: 800; color: var(--gold); }
+  .stat .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .8px; margin-top: 3px; }
+
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 18px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin-bottom: 18px; }
+  .card h2 { font-size: 16px; margin-bottom: 4px; }
+  .card .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 16px; }
+  .row-flex { display: flex; gap: 8px; }
+  .row-flex input { flex: 1; min-width: 0; }
+  .btn-small { padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card2); color: var(--gold2); font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .btn-small:hover { border-color: var(--gold); }
+
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-top: 1px solid var(--border); }
+  .toggle-row .t-title { font-size: 14px; font-weight: 600; }
+  .toggle-row .t-sub { font-size: 12px; color: var(--muted); }
+  .switch { position: relative; width: 48px; height: 27px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; border-radius: 999px; background: #33334a; transition: .18s; cursor: pointer; }
+  .slider::before { content: ""; position: absolute; width: 21px; height: 21px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: .18s; }
+  .switch input:checked + .slider { background: var(--gold); }
+  .switch input:checked + .slider::before { transform: translateX(21px); }
+
+  .bot-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+  .chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card2);
+    color: var(--muted); font-size: 12.5px; font-family: ui-monospace, monospace; }
+  .chip:hover { border-color: var(--gold); color: var(--text); }
+  .chip.selected { background: rgba(245,197,66,.16); border-color: var(--gold); color: var(--gold2); }
+  .empty { color: var(--muted); font-size: 13.5px; padding: 14px 0; text-align: center; }
+
+  .search-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .search-row input { flex: 1; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); font-size: 14px; outline: none; }
+  .search-row input:focus { border-color: var(--gold); }
+
+  .key-item { border: 1px solid var(--border); border-radius: 14px; padding: 15px 16px; margin-bottom: 11px; background: var(--card2); }
+  .key-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .key-name { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 15px; font-weight: 700; word-break: break-all; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; letter-spacing: .4px; }
+  .badge-admin { background: rgba(245,197,66,.18); color: var(--gold2); border: 1px solid rgba(245,197,66,.5); }
+  .badge-auto { background: rgba(46,204,113,.14); color: #7be8ab; border: 1px solid rgba(46,204,113,.45); }
+  .badge-normal { background: rgba(77,163,255,.13); color: #9ccaff; border: 1px solid rgba(77,163,255,.4); }
+  .key-bots { color: var(--muted); font-size: 12.5px; margin-top: 8px; word-break: break-all; }
+  .key-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .key-actions .btn { padding: 7px 13px; font-size: 12.5px; }
+
+  .bot-item { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 2px; border-top: 1px solid var(--border); }
+  .bot-item:first-of-type { border-top: none; }
+  .bot-num { font-family: ui-monospace, monospace; font-size: 14.5px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 9px;
+    box-shadow: 0 0 8px rgba(46,204,113,.8); }
+
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); z-index: 50;
+    background: #1e1e2e; border: 1px solid var(--gold); color: var(--text); padding: 12px 20px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: .25s; max-width: 92vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.err { border-color: var(--red); }
+
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .brand small { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="loginView">
+  <div class="login-card">
+    <div class="crown">👑</div>
+    <h1>LEGEND x HINA</h1>
+    <p>Admin Panel — apni admin key se login karo</p>
+    <div id="loginError" class="error-box hidden"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="adminKeyInput">Admin Key</label>
+        <input type="password" id="adminKeyInput" placeholder="ADMIN_KEY wali key likho" autocomplete="current-password">
+        <div class="hint">Ye wahi key hai jo hosting par <b>ADMIN_KEY</b> environment variable mein set ki hai.</div>
+      </div>
+      <button type="submit" class="btn-gold" id="loginBtn">Login</button>
+    </form>
+    <a class="back-link" href="/">← Bot connect page par wapas</a>
+  </div>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dashboardView" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="crown">👑</span>
+      <div>LEGEND x HINA<small>Admin Panel</small></div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="refreshBtn">⟳ Refresh</button>
+      <button class="btn btn-danger" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="stats">
+      <div class="stat"><div class="num" id="statKeys">–</div><div class="lbl">Total Keys</div></div>
+      <div class="stat"><div class="num" id="statAdminKeys">–</div><div class="lbl">Admin Keys</div></div>
+      <div class="stat"><div class="num" id="statAutoKeys">–</div><div class="lbl">Auto-Allow Keys</div></div>
+      <div class="stat"><div class="num" id="statBots">–</div><div class="lbl">Active Bots</div></div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <!-- Create / Edit key -->
+        <div class="card">
+          <h2 id="formTitle">🔑 New VIP Key Banao</h2>
+          <p class="sub" id="formSub">Key bana kar user ko do, wo app mein login kar sakega.</p>
+          <form id="keyForm">
+            <div class="field">
+              <label for="keyInput">Key</label>
+              <div class="row-flex">
+                <input type="text" id="keyInput" placeholder="e.g. legend-vip-123" autocomplete="off">
+                <button type="button" class="btn-small" id="genKeyBtn">Generate</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="botsInput">Allowed Bots (numbers)</label>
+              <input type="text" id="botsInput" placeholder="923001234567, 923009876543" autocomplete="off">
+              <div class="hint">Comma se alag likho. Khali chhoro to koi specific bot allow nahi hoga (auto-allow on ho to sab chalenge). Neeche active bot par click karke bhi add kar sakte ho.</div>
+              <div class="bot-chips" id="botChips"></div>
+            </div>
+            <div class="toggle-row">
+              <div><div class="t-title">Auto Allow</div><div class="t-sub">Sab bots automatically allow</div></div>
+              <label class="switch"><input type="checkbox" id="autoAllowInput"><span class="slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="t-title">Admin Key</div><div class="t-sub">Is key ko admin access milega</div></div>
+              <label class="switch"><input type="checkbox" id="isAdminInput"><span class="slider"></span></label>
+            </div>
+            <div style="height:16px"></div>
+            <button type="submit" class="btn-gold" id="saveKeyBtn">Key Banao</button>
+            <button type="button" class="btn hidden" id="cancelEditBtn" style="width:100%;margin-top:9px;">Edit Cancel Karo</button>
+          </form>
+        </div>
+
+        <!-- Active bots -->
+        <div class="card">
+          <h2>🤖 Active Bots</h2>
+          <p class="sub">Abhi connected WhatsApp sessions</p>
+          <div id="botsList"><div class="empty">Loading…</div></div>
+        </div>
+      </div>
+
+      <!-- Keys list -->
+      <div class="card">
+        <h2>🗝️ VIP Keys</h2>
+        <p class="sub">Sari keys yahan se manage karo — edit ya delete.</p>
+        <div class="search-row">
+          <input type="text" id="searchInput" placeholder="🔍 Key search karo…">
+        </div>
+        <div id="keysList"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<div id="toast"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let adminKey = sessionStorage.getItem('legend_admin_key') || '';
+  let allKeys = [];
+  let activeBots = [];
+  let editingKey = null;
+
+  function toast(msg, isError) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = 'show' + (isError ? ' err' : '');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.className = ''; }, 3200);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  async function api(path, options) {
+    options = options || {};
+    options.headers = Object.assign(
+      { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+      options.headers || {}
+    );
+    const res = await fetch(path, options);
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* khali response */ }
+    if (res.status === 401) {
+      logout('Session khatam ho gaya, dobara login karo.');
+      throw new Error('Unauthorized');
+    }
+    if (!res.ok) {
+      throw new Error((data && data.message) || ('Server error (' + res.status + ')'));
+    }
+    return data;
+  }
+
+  /* ---------- Login / Logout ---------- */
+  function showLogin(errorMsg) {
+    $('dashboardView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+    const box = $('loginError');
+    if (errorMsg) { box.textContent = errorMsg; box.classList.remove('hidden'); }
+    else { box.classList.add('hidden'); }
+  }
+
+  function showDashboard() {
+    $('loginView').classList.add('hidden');
+    $('dashboardView').classList.remove('hidden');
+  }
+
+  function logout(msg) {
+    adminKey = '';
+    sessionStorage.removeItem('legend_admin_key');
+    showLogin(msg || '');
+  }
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const key = $('adminKeyInput').value.trim();
+    if (!key) { showLogin('Admin key likho.'); return; }
+    const btn = $('loginBtn');
+    btn.disabled = true; btn.textContent = 'Checking…';
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: key })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.status !== 'success') {
+        showLogin((data && data.message) || 'Galat key hai, dobara try karo.');
+        return;
+      }
+      if (!data.panel_access) {
+        showLogin('Ye key admin panel ke liye nahi hai. Hosting par set ki hui ADMIN_KEY wali key use karo.');
+        return;
+      }
+      adminKey = key;
+      sessionStorage.setItem('legend_admin_key', key);
+      $('adminKeyInput').value = '';
+      showDashboard();
+      await loadData();
+      toast('Welcome back, Legend! 👑');
+    } catch (err) {
+      showLogin('Server se connect nahi ho saka. Bot chal raha hai?');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Login';
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', () => logout(''));
+  $('refreshBtn').addEventListener('click', loadData);
+
+  /* ---------- Data load ---------- */
+  async function loadData() {
+    try {
+      const [keys, bots] = await Promise.all([
+        api('/api/admin/keys'),
+        api('/api/admin/active_bots')
+      ]);
+      allKeys = Array.isArray(keys) ? keys : [];
+      activeBots = Array.isArray(bots) ? bots : [];
+      renderStats();
+      renderKeys();
+      renderBots();
+      renderBotChips();
+    } catch (err) {
+      if (err.message !== 'Unauthorized') toast(err.message, true);
+    }
+  }
+
+  function renderStats() {
+    $('statKeys').textContent = allKeys.length;
+    $('statAdminKeys').textContent = allKeys.filter(k => k.is_admin).length;
+    $('statAutoKeys').textContent = allKeys.filter(k => k.auto_allow).length;
+    $('statBots').textContent = activeBots.length;
+  }
+
+  function renderBots() {
+    const box = $('botsList');
+    if (!activeBots.length) {
+      box.innerHTML = '<div class="empty">Abhi koi bot connected nahi hai.<br><a href="/" style="color:var(--gold)">Connect page</a> se session joro.</div>';
+      return;
+    }
+    box.innerHTML = activeBots.map(num =>
+      '<div class="bot-item"><span class="bot-num"><span class="dot"></span>' + escapeHtml(num) + '</span>' +
+      '<button class="btn" data-copy="' + escapeHtml(num) + '">Copy</button></div>'
+    ).join('');
+    box.querySelectorAll('[data-copy]').forEach(btn =>
+      btn.addEventListener('click', () => copyText(btn.getAttribute('data-copy'))));
+  }
+
+  function renderBotChips() {
+    const box = $('botChips');
+    if (!activeBots.length) { box.innerHTML = ''; return; }
+    const selected = parseBotsInput();
+    box.innerHTML = activeBots.map(num =>
+      '<button type="button" class="chip' + (selected.includes(num) ? ' selected' : '') +
+      '" data-bot="' + escapeHtml(num) + '">' + escapeHtml(num) + '</button>'
+    ).join('');
+    box.querySelectorAll('[data-bot]').forEach(chip =>
+      chip.addEventListener('click', () => toggleBotInInput(chip.getAttribute('data-bot'))));
+  }
+
+  function parseBotsInput() {
+    return $('botsInput').value.split(',').map(s => s.trim()).filter(Boolean);
+  }
+
+  function toggleBotInInput(num) {
+    let bots = parseBotsInput();
+    if (bots.includes(num)) bots = bots.filter(b => b !== num);
+    else bots.push(num);
+    $('botsInput').value = bots.join(', ');
+    renderBotChips();
+  }
+  $('botsInput').addEventListener('input', renderBotChips);
+
+  /* ---------- Keys list ---------- */
+  function renderKeys() {
+    const q = $('searchInput').value.trim().toLowerCase();
+    const list = allKeys.filter(k => !q || String(k.key).toLowerCase().includes(q));
+    const box = $('keysList');
+    if (!allKeys.length) {
+      box.innerHTML = '<div class="empty">Abhi koi key nahi hai. Pehli key left side se banao. 🔑</div>';
+      return;
+    }
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">Is search se koi key nahi mili.</div>';
+      return;
+    }
+    box.innerHTML = list.map(k => {
+      const bots = Array.isArray(k.allowed_bots) ? k.allowed_bots : [];
+      const badges =
+        (k.is_admin ? '<span class="badge badge-admin">👑 ADMIN</span>' : '<span class="badge badge-normal">VIP</span>') +
+        (k.auto_allow ? '<span class="badge badge-auto">AUTO ALLOW</span>' : '');
+      const botsText = k.auto_allow
+        ? 'Sab bots allowed (auto-allow)'
+        : (bots.length ? 'Allowed bots: ' + bots.map(escapeHtml).join(', ') : 'Koi bot allow nahi');
+      return '<div class="key-item">' +
+        '<div class="key-top"><span class="key-name">' + escapeHtml(k.key) + '</span>' +
+        '<span class="badges">' + badges + '</span></div>' +
+        '<div class="key-bots">' + botsText + '</div>' +
+        '<div class="key-actions">' +
+          '<button class="btn" data-action="copy" data-key="' + escapeHtml(k.key) + '">Copy Key</button>' +
+          '<button class="btn" data-action="edit" data-key="' + escapeHtml(k.key) + '">✏️ Edit</button>' +
+          '<button class="btn btn-danger" data-action="delete" data-key="' + escapeHtml(k.key) + '">🗑️ Delete</button>' +
+        '</div></div>';
+    }).join('');
+
+    box.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-key');
+        const action = btn.getAttribute('data-action');
+        if (action === 'copy') copyText(key);
+        else if (action === 'edit') startEdit(key);
+        else if (action === 'delete') deleteKey(key);
+      });
+    });
+  }
+  $('searchInput').addEventListener('input', renderKeys);
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => toast('Copy ho gaya: ' + text))
+        .catch(() => toast('Copy nahi ho saka', true));
+    } else {
+      toast(text);
+    }
+  }
+
+  /* ---------- Create / Edit / Delete ---------- */
+  $('genKeyBtn').addEventListener('click', () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    let suffix = '';
+    const arr = new Uint32Array(12);
+    crypto.getRandomValues(arr);
+    arr.forEach(n => { suffix += chars[n % chars.length]; });
+    $('keyInput').value = 'LEGEND-' + suffix;
+  });
+
+  function resetForm() {
+    editingKey = null;
+    $('keyForm').reset();
+    $('keyInput').disabled = false;
+    $('formTitle').textContent = '🔑 New VIP Key Banao';
+    $('formSub').textContent = 'Key bana kar user ko do, wo app mein login kar sakega.';
+    $('saveKeyBtn').textContent = 'Key Banao';
+    $('cancelEditBtn').classList.add('hidden');
+    renderBotChips();
+  }
+  $('cancelEditBtn').addEventListener('click', resetForm);
+
+  function startEdit(key) {
+    const item = allKeys.find(k => k.key === key);
+    if (!item) return;
+    editingKey = key;
+    $('keyInput').value = item.key;
+    $('keyInput').disabled = true;
+    $('botsInput').value = (item.allowed_bots || []).join(', ');
+    $('autoAllowInput').checked = !!item.auto_allow;
+    $('isAdminInput').checked = !!item.is_admin;
+    $('formTitle').textContent = '✏️ Key Edit Karo';
+    $('formSub').textContent = 'Key ka naam change nahi hota, baqi settings badal sakte ho.';
+    $('saveKeyBtn').textContent = 'Changes Save Karo';
+    $('cancelEditBtn').classList.remove('hidden');
+    renderBotChips();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  $('keyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      key: $('keyInput').value.trim(),
+      allowed_bots: parseBotsInput(),
+      auto_allow: $('autoAllowInput').checked,
+      is_admin: $('isAdminInput').checked
+    };
+    if (!payload.key) { toast('Key likho ya Generate dabao.', true); return; }
+    const btn = $('saveKeyBtn');
+    btn.disabled = true;
+    try {
+      if (editingKey) {
+        await api('/api/admin/keys/edit', { method: 'POST', body: JSON.stringify(payload) });
+        toast('Key update ho gayi ✅');
+      } else {
+        await api('/api/admin/keys/create', { method: 'POST', body: JSON.stringify(payload) });
+        toast('New key ban gayi: ' + payload.key + ' 🔑');
+      }
+      resetForm();
+      await loadData();
+    } catch (err) {
+      if (err.message !== 'Unauthorized') {
+        toast(err.message.includes('duplicate') || err.message.includes('unique')
+          ? 'Ye key pehle se mojood hai.' : err.message, true);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  async function deleteKey(key) {
+    if (!confirm('Key "' + key + '" delete kar dun? Is key wala user login nahi kar sakega.')) return;
+    try {
+      await api('/api/admin/keys/delete?key=' + encodeURIComponent(key), { method: 'DELETE' });
+      toast('Key delete ho gayi 🗑️');
+      if (editingKey === key) resetForm();
+      await loadData();
+    } catch (err) {
+      if (err.message !== 'Unauthorized') toast(err.message, true);
+    }
+  }
+
+  /* ---------- Start ---------- */
+  if (adminKey) {
+    showDashboard();
+    loadData();
+  } else {
+    showLogin('');
+  }
+</script>
+</body>
+</html>

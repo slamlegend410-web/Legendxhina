@@ -1,0 +1,10 @@
+.git
+data/
+store/
+logs/
+node_modules/
+*.db
+*.sqlite
+*.zip
+bot
+bot-test
