@@ -1018,7 +1018,8 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ▸ *%[3]sstats* — Bot Stats
 ◆━━━━━━━━━━━━━━━◆
 
-   ✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗠𝗔 𝗟𝗘𝗚𝗘𝗡𝗗 👑`, 
+   ✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗠𝗔 𝗟𝗘𝗚𝗘𝗡𝗗 👑
+📢 𝗖𝗵𝗮𝗻𝗻𝗲𝗹: https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x`, 
 	strings.ToUpper(settings.Mode), uptimeStr, settings.Prefix)
 
 	// Menu poster image ke sath bhejo (unique LEGEND style)
