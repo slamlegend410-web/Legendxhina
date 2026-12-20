@@ -912,7 +912,16 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 
 	// 🔥 %[1]s = Mode, %[2]s = Uptime, %[3]s = Prefix 
 	// اس ٹرک کی وجہ سے ہمیں بار بار settings.Prefix نہیں لکھنا پڑے گا!
-	menu := fmt.Sprintf(`♛━━━━━━━━━━━━━━━━━━━━♛
+	menu := fmt.Sprintf(`👑━━━━━━━━━━━━━━━👑
+        𝗟𝗘𝗚𝗘𝗡𝗗 𝘅 𝗛𝗜𝗡𝗔
+     ⚜️ 𝗧𝗛𝗘 𝗥𝗢𝗬𝗔𝗟 𝗕𝗢𝗧 ⚜️
+👑━━━━━━━━━━━━━━━👑
+  👤 𝗢𝘄𝗻𝗲𝗿  »  MA LEGEND
+  ⚙️ 𝗠𝗼𝗱𝗲   »  %[1]s
+  ⏱️ 𝗨𝗽𝘁𝗶𝗺𝗲 »  %[2]s
+  ⚡ 𝗣𝗿𝗲𝗳𝗶𝘅  »  [ %[3]s ]
+  🟢 𝗦𝘁𝗮𝘁𝘂𝘀 »  ONLINE
+━━━━━━━━━━━━━━━━━━━
    👑 𝗟𝗘𝗚𝗘𝗡𝗗 𝘅 𝗛𝗜𝗡𝗔 👑
       ✨ 𝗢𝗙𝗙𝗜𝗖𝗜𝗔𝗟 𝗕𝗢𝗧 ✨
 ♛━━━━━━━━━━━━━━━━━━━━♛
@@ -923,100 +932,100 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 ◆ 🔋 𝗦𝘁𝗮𝘁𝘂𝘀  : 🟢 ONLINE
 ♛━━━━━━━━━━━━━━━━━━━━♛
 
-◆━━❖ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥*
-│ ▸ *%[3]splay* [name] — Song
-│ ▸ *%[3]svideo* [name] — Video
-│ ▸ *%[3]syt* [link] — YouTube
-│ ▸ *%[3]syts* [query] — YT Search
-│ ▸ *%[3]stt* [link] — TikTok
-│ ▸ *%[3]sttsearch* [query] — TT Search
-│ ▸ *%[3]sfb* [link] — Facebook
-│ ▸ *%[3]sig* [link] — Instagram
-│ ▸ *%[3]sx* [link] — X / Twitter
-│ ▸ *%[3]ssnap* [link] — Snapchat
-│ ▸ *%[3]spin* [link] — Pinterest
-│ ▸ *%[3]sreddit* [link] — Reddit
-◆━━━━━━━━━━━━━━━◆
+⚜️ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥*
+   ✦ *%[3]splay* [name] — Song
+   ✦ *%[3]svideo* [name] — Video
+   ✦ *%[3]syt* [link] — YouTube
+   ✦ *%[3]syts* [query] — YT Search
+   ✦ *%[3]stt* [link] — TikTok
+   ✦ *%[3]sttsearch* [query] — TT Search
+   ✦ *%[3]sfb* [link] — Facebook
+   ✦ *%[3]sig* [link] — Instagram
+   ✦ *%[3]sx* [link] — X / Twitter
+   ✦ *%[3]ssnap* [link] — Snapchat
+   ✦ *%[3]spin* [link] — Pinterest
+   ✦ *%[3]sreddit* [link] — Reddit
 
-◆━━❖ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘*
-│ ▸ *%[3]sai* [text] — AI Chat
-│ ▸ *%[3]sgpt* [text] — ChatGPT
-│ ▸ *%[3]sgemini* [text] — Gemini
-│ ▸ *%[3]simg* [prompt] — AI Image
-│ ▸ *%[3]stts* [text] — Text to Voice
-│ ▸ *%[3]sgtts* [text] — Google Voice
-│ ▸ *%[3]str* [lang] [text] — Translate
-◆━━━━━━━━━━━━━━━◆
 
-◆━━❖ 🎨 *𝗘𝗗𝗜𝗧𝗜𝗡𝗚*
-│ ▸ *%[3]ss* [reply img] — Sticker
-│ ▸ *%[3]stoimg* [reply] — To Image
-│ ▸ *%[3]stogif* [reply] — To GIF
-│ ▸ *%[3]stovideo* [reply] — To Video
-│ ▸ *%[3]stoptt* [reply] — To Voice Note
-│ ▸ *%[3]stourl* [reply] — Media to Link
-│ ▸ *%[3]sfancy* [text] — Fancy Fonts
-│ ▸ *%[3]sremini* [reply img] — Enhance
-│ ▸ *%[3]sremovebg* [reply img] — Remove BG
-│ ▸ *%[3]smusic* [reply audio] — Music Mix
-│ ▸ *%[3]svc* [reply voice] — Voice Change
-◆━━━━━━━━━━━━━━━◆
+⚜️ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘*
+   ✦ *%[3]sai* [text] — AI Chat
+   ✦ *%[3]sgpt* [text] — ChatGPT
+   ✦ *%[3]sgemini* [text] — Gemini
+   ✦ *%[3]simg* [prompt] — AI Image
+   ✦ *%[3]stts* [text] — Text to Voice
+   ✦ *%[3]sgtts* [text] — Google Voice
+   ✦ *%[3]str* [lang] [text] — Translate
 
-◆━━❖ 🛠️ *𝗨𝗧𝗜𝗟𝗜𝗧𝗬*
-│ ▸ *%[3]svv* [reply media] — View-Once
-│ ▸ *%[3]sid* — Chat ID
-│ ▸ *%[3]sdp* [number] — Profile Pic
-│ ▸ *%[3]sweather* [city] — Weather
-│ ▸ *%[3]sgoogle* [query] — Search
-│ ▸ *%[3]sss* [link] — Screenshot
-│ ▸ *%[3]spair* [number] — Connect Bot
-◆━━━━━━━━━━━━━━━◆
 
-◆━━❖ 🌟 *𝗘𝗫𝗧𝗥𝗔*
-│ ▸ *%[3]salive* — Bot Status
-│ ▸ *%[3]sping* — Speed Check
-│ ▸ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
-│ ▸ *%[3]sdua* / *%[3]sazkar* / *%[3]stasbeeh*
-│ ▸ *%[3]scalc* [expr] — Calculator
-│ ▸ *%[3]scurrency* [amt] [from] [to]
-│ ▸ *%[3]swiki* / *%[3]sdefine* [word]
-│ ▸ *%[3]swallpaper* / *%[3]smeme*
-│ ▸ *%[3]spassgen* / *%[3]sqr* / *%[3]sshorturl*
-│ ▸ *%[3]swarn* / *%[3]sgroupinfo* / *%[3]sgrouplink*
-◆━━━━━━━━━━━━━━━◆
+⚜️ 🎨 *𝗘𝗗𝗜𝗧𝗜𝗡𝗚*
+   ✦ *%[3]ss* [reply img] — Sticker
+   ✦ *%[3]stoimg* [reply] — To Image
+   ✦ *%[3]stogif* [reply] — To GIF
+   ✦ *%[3]stovideo* [reply] — To Video
+   ✦ *%[3]stoptt* [reply] — To Voice Note
+   ✦ *%[3]stourl* [reply] — Media to Link
+   ✦ *%[3]sfancy* [text] — Fancy Fonts
+   ✦ *%[3]sremini* [reply img] — Enhance
+   ✦ *%[3]sremovebg* [reply img] — Remove BG
+   ✦ *%[3]smusic* [reply audio] — Music Mix
+   ✦ *%[3]svc* [reply voice] — Voice Change
 
-◆━━❖ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡*
-│ ▸ *%[3]skick* [@tag] — Remove
-│ ▸ *%[3]sadd* [number] — Add Member
-│ ▸ *%[3]spromote* [@tag] — Make Admin
-│ ▸ *%[3]sdemote* [@tag] — Remove Admin
-│ ▸ *%[3]stagall* [text] — Tag All
-│ ▸ *%[3]shidetag* [text] — Hidden Tag
-│ ▸ *%[3]sgroup* [open/close] — Settings
-│ ▸ *%[3]sdel* [reply] — Delete Msg
-│ ▸ *%[3]santilink* [on/off]
-│ ▸ *%[3]santipic* [on/off]
-│ ▸ *%[3]santivideo* [on/off]
-│ ▸ *%[3]santisticker* [on/off]
-│ ▸ *%[3]swelcome* [on/off]
-◆━━━━━━━━━━━━━━━◆
 
-◆━━❖ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬*
-│ ▸ *%[3]ssetprefix* [symbol]
-│ ▸ *%[3]smode* [public/private]
-│ ▸ *%[3]salwaysonline* [on/off]
-│ ▸ *%[3]sautoread* [on/off]
-│ ▸ *%[3]sautoreact* [on/off]
-│ ▸ *%[3]sautostatus* [on/off]
-│ ▸ *%[3]sstatusreact* [on/off]
-│ ▸ *%[3]santidelete* [on/off]
-│ ▸ *%[3]santivv* [on/off]
-│ ▸ *%[3]santicall* [on/off]
-│ ▸ *%[3]santidm* [on/off]
-│ ▸ *%[3]santichat* [on/off]
-│ ▸ *%[3]slistbots* — Active Bots
-│ ▸ *%[3]sstats* — Bot Stats
-◆━━━━━━━━━━━━━━━◆
+⚜️ 🛠️ *𝗨𝗧𝗜𝗟𝗜𝗧𝗬*
+   ✦ *%[3]svv* [reply media] — View-Once
+   ✦ *%[3]sid* — Chat ID
+   ✦ *%[3]sdp* [number] — Profile Pic
+   ✦ *%[3]sweather* [city] — Weather
+   ✦ *%[3]sgoogle* [query] — Search
+   ✦ *%[3]sss* [link] — Screenshot
+   ✦ *%[3]spair* [number] — Connect Bot
+
+
+⚜️ 🌟 *𝗘𝗫𝗧𝗥𝗔*
+   ✦ *%[3]salive* — Bot Status
+   ✦ *%[3]sping* — Speed Check
+   ✦ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
+   ✦ *%[3]sdua* / *%[3]sazkar* / *%[3]stasbeeh*
+   ✦ *%[3]scalc* [expr] — Calculator
+   ✦ *%[3]scurrency* [amt] [from] [to]
+   ✦ *%[3]swiki* / *%[3]sdefine* [word]
+   ✦ *%[3]swallpaper* / *%[3]smeme*
+   ✦ *%[3]spassgen* / *%[3]sqr* / *%[3]sshorturl*
+   ✦ *%[3]swarn* / *%[3]sgroupinfo* / *%[3]sgrouplink*
+
+
+⚜️ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡*
+   ✦ *%[3]skick* [@tag] — Remove
+   ✦ *%[3]sadd* [number] — Add Member
+   ✦ *%[3]spromote* [@tag] — Make Admin
+   ✦ *%[3]sdemote* [@tag] — Remove Admin
+   ✦ *%[3]stagall* [text] — Tag All
+   ✦ *%[3]shidetag* [text] — Hidden Tag
+   ✦ *%[3]sgroup* [open/close] — Settings
+   ✦ *%[3]sdel* [reply] — Delete Msg
+   ✦ *%[3]santilink* [on/off]
+   ✦ *%[3]santipic* [on/off]
+   ✦ *%[3]santivideo* [on/off]
+   ✦ *%[3]santisticker* [on/off]
+   ✦ *%[3]swelcome* [on/off]
+
+
+⚜️ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬*
+   ✦ *%[3]ssetprefix* [symbol]
+   ✦ *%[3]smode* [public/private]
+   ✦ *%[3]salwaysonline* [on/off]
+   ✦ *%[3]sautoread* [on/off]
+   ✦ *%[3]sautoreact* [on/off]
+   ✦ *%[3]sautostatus* [on/off]
+   ✦ *%[3]sstatusreact* [on/off]
+   ✦ *%[3]santidelete* [on/off]
+   ✦ *%[3]santivv* [on/off]
+   ✦ *%[3]santicall* [on/off]
+   ✦ *%[3]santidm* [on/off]
+   ✦ *%[3]santichat* [on/off]
+   ✦ *%[3]slistbots* — Active Bots
+   ✦ *%[3]sstats* — Bot Stats
+
 
    ✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗠𝗔 𝗟𝗘𝗚𝗘𝗡𝗗 👑
 📢 𝗖𝗵𝗮𝗻𝗻𝗲𝗹: https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x`, 
