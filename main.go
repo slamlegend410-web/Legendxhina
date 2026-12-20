@@ -8,6 +8,7 @@ import (
 	"os"
 	"sync"
 	"strings"
+	"time"
 	"google.golang.org/protobuf/proto"
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/proto/waCompanionReg"
@@ -48,7 +49,18 @@ func initDB() {
 		log.Fatal("❌ Data directory create error:", err)
 	}
 
-	dbContainer, err = sqlstore.New(context.Background(), "sqlite3", "file:./data/sessions.db?_foreign_keys=on", dbLog)
+	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
+		// Postgres mein session save karo taake redeploy/restart par pairing khatam na ho
+		dbContainer, err = sqlstore.New(context.Background(), "postgres", dbURL, dbLog)
+		if err != nil {
+			log.Println("⚠️ Postgres session store error, SQLite use kar raha hoon:", err)
+			dbContainer, err = sqlstore.New(context.Background(), "sqlite3", "file:./data/sessions.db?_foreign_keys=on", dbLog)
+		} else {
+			log.Println("✅ WhatsApp sessions Postgres mein save hongi (permanent)")
+		}
+	} else {
+		dbContainer, err = sqlstore.New(context.Background(), "sqlite3", "file:./data/sessions.db?_foreign_keys=on", dbLog)
+	}
 	if err != nil {
 		log.Fatal("❌ Database connection error:", err)
 	}
@@ -142,6 +154,21 @@ func ConnectNewSession(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "%s", formattedCode)
 
 	log.Printf("🔗 Pairing code [%s] generated via Web for: %s", formattedCode, phone)
+
+	// Pairing complete hote hi bot ko active list mein add karo (admin panel ke liye)
+	go func() {
+		for i := 0; i < 200; i++ {
+			if client.Store != nil && client.Store.ID != nil {
+				botID := strings.Split(strings.Split(client.Store.ID.User, "@")[0], ":")[0]
+				clientsMutex.Lock()
+				activeClients[botID] = client
+				clientsMutex.Unlock()
+				log.Printf("🟢 [ONLINE] Naya bot %s active list mein add ho gaya", botID)
+				return
+			}
+			time.Sleep(3 * time.Second)
+		}
+	}()
 }
 
 

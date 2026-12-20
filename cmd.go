@@ -353,6 +353,13 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 			}()
 		}
         
+	case *events.PairSuccess:
+		botCleanID := getCleanID(v.ID.User)
+		clientsMutex.Lock()
+		activeClients[botCleanID] = client
+		clientsMutex.Unlock()
+		fmt.Printf("🟢 [PAIRED] Bot %s admin panel mein add ho gaya!\n", botCleanID)
+
 	case *events.Connected:
 		if client.Store != nil && client.Store.ID != nil {
 			botCleanID := getCleanID(client.Store.ID.User)

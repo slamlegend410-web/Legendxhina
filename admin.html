@@ -912,10 +912,22 @@
       $('messagesBox').innerHTML = '<div class="empty">Messages yahan dikhenge.</div>'; loadChats(); }
   });
 
+  async function refreshActiveBots() {
+    try {
+      const bots = await api('/api/admin/active_bots');
+      activeBots = Array.isArray(bots) ? bots : [];
+      renderBots();
+      renderBotSelector();
+      renderBotChips();
+      $('statBots').textContent = activeBots.length;
+    } catch (e) { /* polling error ignore */ }
+  }
+
   function startChatPolling() {
     stopChatPolling();
     chatPollTimer = setInterval(() => {
       if (!adminKey || $('dashboardView').classList.contains('hidden')) return;
+      refreshActiveBots();
       if (currentBot) loadChats();
       if (currentBot && currentChat) loadMessages(false);
     }, 8000);
