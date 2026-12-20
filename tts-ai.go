@@ -69,9 +69,8 @@ func handleAdvancedTTS(client *whatsmeow.Client, v *events.Message, args string)
 	resp, err := httpClient.Do(req)
 	
 	if err != nil {
-		fmt.Printf("❌ [KOKORO INTERNAL NETWORK ERROR]: %v\n", err)
-		replyMessage(client, v, "❌ Internal AI service is offline or building. Please wait a moment.")
-		react(client, v, "❌")
+		fmt.Printf("❌ [KOKORO INTERNAL NETWORK ERROR]: %v — Google TTS fallback use kar raha hoon\n", err)
+		handleGoogleTTS(client, v, textToSpeak)
 		return
 	}
 	defer resp.Body.Close()

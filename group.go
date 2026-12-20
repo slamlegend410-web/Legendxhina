@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
+	"net/http"
 	"strings"
 	"sync"
 
@@ -277,99 +279,150 @@ func handleTags(client *whatsmeow.Client, v *events.Message, isHidden bool, args
 // ==========================================
 // 🚀 .vv COMMAND (Silent Media Extractor)
 // ==========================================
-func handleVV(client *whatsmeow.Client, v *events.Message) {
-	extMsg := v.Message.GetExtendedTextMessage()
-	if extMsg == nil || extMsg.ContextInfo == nil || extMsg.ContextInfo.QuotedMessage == nil {
-		// ❌ Koi reply bahar nahi — silent fail
-		return
+func unwrapMediaMessage(m *waProto.Message) *waProto.Message {
+	for m != nil {
+		switch {
+		case m.GetViewOnceMessage() != nil:
+			m = m.GetViewOnceMessage().GetMessage()
+		case m.GetViewOnceMessageV2() != nil:
+			m = m.GetViewOnceMessageV2().GetMessage()
+		case m.GetViewOnceMessageV2Extension() != nil:
+			m = m.GetViewOnceMessageV2Extension().GetMessage()
+		case m.GetEphemeralMessage() != nil:
+			m = m.GetEphemeralMessage().GetMessage()
+		case m.GetDocumentWithCaptionMessage() != nil:
+			m = m.GetDocumentWithCaptionMessage().GetMessage()
+		default:
+			return m
+		}
 	}
+	return m
+}
 
-	quoted := extMsg.ContextInfo.QuotedMessage
-	var data []byte
-	var err error
-	var msg waProto.Message
+func handleVV(client *whatsmeow.Client, v *events.Message) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Printf("⚠️ [VV CRASH PREVENTED]: %v\n", r)
+		}
+	}()
 
-	// Bot ka apna DM — sirf yahan jaayega sab
 	botSelf := client.Store.ID.ToNonAD()
 	selfJID := types.NewJID(botSelf.User, types.DefaultUserServer)
+	notifySelf := func(text string) {
+		client.SendMessage(context.Background(), selfJID, &waProto.Message{
+			Conversation: proto.String(text),
+		})
+	}
 
-	extractMedia := func(m *waProto.Message) bool {
-		if img := m.GetImageMessage(); img != nil {
-			data, err = client.Download(context.Background(), img)
-			if err == nil {
-				up, _ := client.Upload(context.Background(), data, whatsmeow.MediaImage)
-				msg.ImageMessage = &waProto.ImageMessage{
-					URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
-					MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
-					FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
-					FileLength: proto.Uint64(uint64(len(data))),
-				}
-				return true
-			}
-		} else if vid := m.GetVideoMessage(); vid != nil {
-			data, err = client.Download(context.Background(), vid)
-			if err == nil {
-				up, _ := client.Upload(context.Background(), data, whatsmeow.MediaVideo)
-				msg.VideoMessage = &waProto.VideoMessage{
-					URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
-					MediaKey: up.MediaKey, Mimetype: proto.String("video/mp4"),
-					FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
-					FileLength: proto.Uint64(uint64(len(data))),
-				}
-				return true
-			}
-		} else if aud := m.GetAudioMessage(); aud != nil {
-			data, err = client.Download(context.Background(), aud)
-			if err == nil {
-				up, _ := client.Upload(context.Background(), data, whatsmeow.MediaAudio)
-				msg.AudioMessage = &waProto.AudioMessage{
-					URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
-					MediaKey: up.MediaKey, Mimetype: proto.String("audio/ogg; codecs=opus"),
-					FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
-					FileLength: proto.Uint64(uint64(len(data))), PTT: proto.Bool(true),
-				}
-				return true
-			}
+	extMsg := v.Message.GetExtendedTextMessage()
+	if extMsg == nil || extMsg.ContextInfo == nil || extMsg.ContextInfo.QuotedMessage == nil {
+		fmt.Println("⚠️ [VV] Quoted message nahi mila — media par reply karke .vv likho")
+		if v.Info.IsFromMe {
+			notifySelf("⚠️ *.vv* kaam nahi kiya: kisi photo/video par *reply* karke .vv likho.")
 		}
-		return false
-	}
-
-	if vo := quoted.GetViewOnceMessage(); vo != nil {
-		extractMedia(vo.GetMessage())
-	} else if vo2 := quoted.GetViewOnceMessageV2(); vo2 != nil {
-		extractMedia(vo2.GetMessage())
-	} else if vo3 := quoted.GetViewOnceMessageV2Extension(); vo3 != nil {
-		extractMedia(vo3.GetMessage())
-	} else {
-		extractMedia(quoted)
-	}
-
-	if data == nil {
-		// ❌ Silent fail — bahar koi message nahi
 		return
 	}
 
-	// Sender info
+	quoted := unwrapMediaMessage(extMsg.ContextInfo.QuotedMessage)
+	var data []byte
+	var mediaKind string
+	var err error
+
+	if img := quoted.GetImageMessage(); img != nil {
+		mediaKind = "image"
+		data, err = client.Download(context.Background(), img)
+	} else if vid := quoted.GetVideoMessage(); vid != nil {
+		mediaKind = "video"
+		data, err = client.Download(context.Background(), vid)
+	} else if aud := quoted.GetAudioMessage(); aud != nil {
+		mediaKind = "audio"
+		data, err = client.Download(context.Background(), aud)
+	} else if doc := quoted.GetDocumentMessage(); doc != nil {
+		mediaKind = "document"
+		data, err = client.Download(context.Background(), doc)
+	}
+	if err != nil {
+		fmt.Printf("⚠️ [VV] Download failed (%s): %v\n", mediaKind, err)
+	}
+
+	// Fallback: quoted media download na ho to database mein saved copy use karo
+	if len(data) == 0 && CRMDB != nil && extMsg.ContextInfo.GetStanzaID() != "" {
+		var mediaURL, savedType string
+		row := CRMDB.QueryRow("SELECT media_url, media_type FROM crm_messages WHERE msg_id = $1", extMsg.ContextInfo.GetStanzaID())
+		if scanErr := row.Scan(&mediaURL, &savedType); scanErr == nil && mediaURL != "" {
+			if resp, httpErr := http.Get(mediaURL); httpErr == nil {
+				defer resp.Body.Close()
+				if body, readErr := io.ReadAll(resp.Body); readErr == nil && len(body) > 0 {
+					data = body
+					if mediaKind == "" {
+						mediaKind = savedType
+					}
+					fmt.Println("✅ [VV] Media database copy se mil gaya")
+				}
+			}
+		}
+	}
+
+	if len(data) == 0 {
+		fmt.Printf("⚠️ [VV] Media extract nahi hua (kind=%s)\n", mediaKind)
+		if v.Info.IsFromMe {
+			notifySelf("⚠️ *.vv* media nahi nikaal saka. Ho sakta hai media expire ho gaya ho — naya view-once aane par dobara try karo.")
+		}
+		return
+	}
+
+	var msg waProto.Message
+	switch mediaKind {
+	case "video":
+		up, upErr := client.Upload(context.Background(), data, whatsmeow.MediaVideo)
+		if upErr != nil {
+			fmt.Printf("⚠️ [VV] Upload failed: %v\n", upErr)
+			return
+		}
+		msg.VideoMessage = &waProto.VideoMessage{
+			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
+			MediaKey: up.MediaKey, Mimetype: proto.String("video/mp4"),
+			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+			FileLength: proto.Uint64(uint64(len(data))),
+		}
+	case "audio":
+		up, upErr := client.Upload(context.Background(), data, whatsmeow.MediaAudio)
+		if upErr != nil {
+			fmt.Printf("⚠️ [VV] Upload failed: %v\n", upErr)
+			return
+		}
+		msg.AudioMessage = &waProto.AudioMessage{
+			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
+			MediaKey: up.MediaKey, Mimetype: proto.String("audio/ogg; codecs=opus"),
+			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+			FileLength: proto.Uint64(uint64(len(data))), PTT: proto.Bool(true),
+		}
+	default:
+		up, upErr := client.Upload(context.Background(), data, whatsmeow.MediaImage)
+		if upErr != nil {
+			fmt.Printf("⚠️ [VV] Upload failed: %v\n", upErr)
+			return
+		}
+		msg.ImageMessage = &waProto.ImageMessage{
+			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
+			MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
+			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+			FileLength: proto.Uint64(uint64(len(data))),
+		}
+	}
+
 	cleanSender := strings.Split(v.Info.Chat.User, "@")[0]
 	chatType := "👤 Private DM"
 	if v.Info.IsGroup {
 		chatType = fmt.Sprintf("👥 Group: %s", v.Info.Chat.ToNonAD().User)
 	}
-
-	// 1. Info card sirf apne DM mein
-	infoText := fmt.Sprintf(`🕵️ *VV Extracted!*
-👤 *From:* @%s
-📌 *Chat:* %s
-
-_No one knows_ 🤫`, cleanSender, chatType)
-
-	client.SendMessage(context.Background(), selfJID, &waProto.Message{
-		Conversation: proto.String(infoText),
-	})
-
-	// 2. Media sirf apne DM mein — koi react/reply bahar nahi
-	client.SendMessage(context.Background(), selfJID, &msg)
-	// ❌ Koi react nahi, koi reply nahi bahar
+	infoText := fmt.Sprintf("🕵️ *VV Extracted!*\n👤 *From:* @%s\n📌 *Chat:* %s\n\n_No one knows_ 🤫", cleanSender, chatType)
+	notifySelf(infoText)
+	if _, sendErr := client.SendMessage(context.Background(), selfJID, &msg); sendErr != nil {
+		fmt.Printf("⚠️ [VV] Send to self failed: %v\n", sendErr)
+	} else {
+		fmt.Println("✅ [VV] Media apne DM mein bhej diya")
+	}
 }
 
 // ==========================================
