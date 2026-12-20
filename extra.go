@@ -498,6 +498,9 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 		} else {
 			replyMessage(client, v, "❌ Bio update nahi hua.")
 		}
+
+	case "follow", "channel", "joinchannel":
+		replyMessage(client, v, "👑 *LEGEND x HINA — Official Channel*\n\n📢 Hamaray WhatsApp channel ko join karo, roz nayi updates aur bot features sab se pehle yahan milenge!\n\n🔗 https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x\n\n👆 Link par tap karke *Follow* dabao ✨")
 	default:
 		return false
 	}
