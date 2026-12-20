@@ -9,7 +9,7 @@ import (
 	"time"
 	"sync"
 	"encoding/json"
-//	"encoding/base64"
+	"encoding/base64"
     "bytes"
     "image"
 	"image/jpeg"
