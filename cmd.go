@@ -900,6 +900,9 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	case "ai", "gpt", "chatgpt", "gemini", "claude", "llama", "groq", "bot", "ask":
 	    react(client, v, "🧠")
 		go handleAICommand(client, v, fullArgs, cmd)
+	default:
+		// Mini-bot wali extra commands
+		go handleExtraCommand(client, v, cmd, fullArgs, settings)
 	}
 }
 
@@ -967,6 +970,19 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ▸ *%[3]sgoogle* [query] — Search
 │ ▸ *%[3]sss* [link] — Screenshot
 │ ▸ *%[3]spair* [number] — Connect Bot
+◆━━━━━━━━━━━━━━━◆
+
+◆━━❖ 🌟 *𝗘𝗫𝗧𝗥𝗔*
+│ ▸ *%[3]salive* — Bot Status
+│ ▸ *%[3]sping* — Speed Check
+│ ▸ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
+│ ▸ *%[3]sdua* / *%[3]sazkar* / *%[3]stasbeeh*
+│ ▸ *%[3]scalc* [expr] — Calculator
+│ ▸ *%[3]scurrency* [amt] [from] [to]
+│ ▸ *%[3]swiki* / *%[3]sdefine* [word]
+│ ▸ *%[3]swallpaper* / *%[3]smeme*
+│ ▸ *%[3]spassgen* / *%[3]sqr* / *%[3]sshorturl*
+│ ▸ *%[3]swarn* / *%[3]sgroupinfo* / *%[3]sgrouplink*
 ◆━━━━━━━━━━━━━━━◆
 
 ◆━━❖ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡*
