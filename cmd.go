@@ -881,246 +881,98 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 
 	// 🔥 %[1]s = Mode, %[2]s = Uptime, %[3]s = Prefix 
 	// اس ٹرک کی وجہ سے ہمیں بار بار settings.Prefix نہیں لکھنا پڑے گا!
-	menu := fmt.Sprintf(`
-	
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  🌟 ʜɪɴᴀ x ʟᴇɢᴇɴᴅ 🌟  ┃
-┃     ᴏꜰꜰɪᴄɪᴀʟ ʙᴏᴛ ✅    ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
-
-👤 𝗢𝘄𝗻𝗲𝗿 : ❤️ ʜɪɴᴀ 🔥 x ʟᴇɢᴇɴᴅ
-⚙️ 𝗠𝗼𝗱𝗲  : %[1]s
-⏱️ 𝗨𝗽𝘁𝗶𝗺𝗲: %[2]s
-⚡ 𝗣𝗿𝗲𝗳𝗶𝘅 : [ %[3]s ]
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃   🎵 ʏᴏᴜᴛᴜʙᴇ ᴍᴇɴᴜ 🎵  ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 🎵 *%[3]splay / %[3]ssong* [name]
-    ╰➤ _Direct HQ Audio Download_
-
- 🎬 *%[3]svideo* [name]
-    ╰➤ _Direct HD Video Download_
-
- ▶️ *%[3]syt* [link]
-    ╰➤ _Download YT Video/Audio_
-
- 🔍 *%[3]syts* [query]
-    ╰➤ _Search YouTube Videos_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃   🎵 ᴛɪᴋᴛᴏᴋ ᴍᴇɴᴜ 🎵   ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 🎵 *%[3]stt* [link]
-    ╰➤ _No-Watermark TT Video_
-
- 🎧 *%[3]stt audio* [link]
-    ╰➤ _Extract TikTok Sound_
-
- 🔍 *%[3]stts* [query]
-    ╰➤ _Search TikTok Trends_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  🌐 ᴜɴɪᴠᴇʀsᴀʟ ᴍᴇᴅɪᴀ 🌐 ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 📘 *%[3]sfb / %[3]sfacebook* [link]
-    ╰➤ _FB High-Quality Videos_
-
- 📸 *%[3]sig / %[3]sinsta* [link]
-    ╰➤ _Instagram Reels/IGTV_
-
- 🐦 *%[3]stw / %[3]sx* [link]
-    ╰➤ _X/Twitter Media Extract_
-
- 👻 *%[3]ssnap* [link]
-    ╰➤ _Snapchat Spotlights_
-
- 🧵 *%[3]sthreads* [link]
-    ╰➤ _Threads Video Download_
-
- 📌 *%[3]spin* [link]
-    ╰➤ _Pinterest Video/Images_
-
- 🤖 *%[3]sreddit* [link]
-    ╰➤ _Reddit Videos & GIFs_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  🧠 ᴀɪ ᴍᴀsᴛᴇʀᴍɪɴᴅs 🧠  ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 🤖 *%[3]sai / %[3]sask* [text]
-    ╰➤ _Faisalabadi Smart AI_
-
- 💬 *%[3]sgpt / %[3]schatgpt* [text]
-    ╰➤ _ChatGPT 4o Persona_
-
- 💎 *%[3]sgemini* [text]
-    ╰➤ _Google Gemini Pro_
-
- 🧬 *%[3]sclaude* [text]
-    ╰➤ _Anthropic Claude 3_
-
- 🦙 *%[3]sllama / %[3]sgroq* [text]
-    ╰➤ _Meta Llama 3 Fast Engine_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃    👑 ᴏᴡɴᴇʀ ᴍᴇɴᴜ 👑    ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- ⚡ *%[3]ssetprefix* [symbol]
-    ╰➤ _Change Bot Prefix_
-
- ⚙️ *%[3]smode* [public/private/admin]
-    ╰➤ _Change Bot Work Mode_
-
- 🟢 *%[3]salwaysonline* [on/off]
-    ╰➤ _Force Online Status_
-
- 👁️ *%[3]sautoread* [on/off]
-    ╰➤ _Auto Seen Messages_
-
- ❤️ *%[3]sautoreact* [on/off]
-    ╰➤ _Auto Like Messages_
-
- 📊 *%[3]sautostatus* [on/off]
-    ╰➤ _Auto View Status_
-
- ⭐ *%[3]sstatusreact* [on/off]
-    ╰➤ _Auto Like Status_
-
- 📋 *%[3]slistbots*
-    ╰➤ _Show Active Sessions_
-
- 💻 *%[3]sstats*
-    ╰➤ _Check System Power_
-
- 🔗 *%[3]spair* [number]
-    ╰➤ _Connect New Bot Session_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃   🛡️ ɢʀᴏᴜᴘ ᴍᴇɴᴜ 🛡️    ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 🔗 *%[3]santilink* [on/off]
-    ╰➤ _Block Links in Group_
-
- 🖼️ *%[3]santipic* [on/off]
-    ╰➤ _Block Image Sharing_
-
- 🎬 *%[3]santivideo* [on/off]
-    ╰➤ _Block Video Sharing_
-
- 🎭 *%[3]santisticker* [on/off]
-    ╰➤ _Block Sticker Sharing_
-
- 👋 *%[3]swelcome* [on/off]
-    ╰➤ _Welcome New Members_
-
- 🗑️ *%[3]santidelete* [on/off]
-    ╰➤ _Anti Delete Messages_
-
- 👢 *%[3]skick* [@tag/reply]
-    ╰➤ _Remove Member_
-
- ➕ *%[3]sadd* [number]
-    ╰➤ _Add New Member_
-
- 👑 *%[3]spromote* [@tag/reply]
-    ╰➤ _Make Group Admin_
-
- 👇 *%[3]sdemote* [@tag/reply]
-    ╰➤ _Remove Admin Role_
-
- 📢 *%[3]stagall* [text]
-    ╰➤ _Mention All Members_
-
- 🤫 *%[3]shidetag* [text]
-    ╰➤ _Silent Tag All Members_
-
- 🔒 *%[3]sgroup* [open/close]
-    ╰➤ _Change Group Settings_
-
- ❌ *%[3]sdel* [reply]
-    ╰➤ _Delete For Everyone_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃     🛠️ ᴜᴛɪʟɪᴛʏ 🛠️     ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 👁️ *%[3]svv* [reply to media]
-    ╰➤ _Anti View-Once Extract_
-
- 🆔 *%[3]sid*
-    ╰➤ _Get Your Chat ID_
-
- 🎙️ *%[3]svc* [Reply Voice] + [nmbr]
-    ╰➤ _Change Your Voice_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  ☠️ ᴅᴀɴɢᴇʀᴏᴜs ᴢᴏɴᴇ ☠️  ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 🔄 *%[3]santidelete* [on/off]
-    ╰➤ _Auto Recover Deleted Msgs_
-
- 💾 *%[3]santivv* [on/off]
-    ╰➤ _Auto Save View-Once Media_
-
- 📵 *%[3]santicall* [on/off]
-    ╰➤ _Auto Block Incoming Calls_
-
- 🚫 *%[3]santidm* [on/off]
-    ╰➤ _Auto Block Unsaved DMs_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  🎨 ᴇᴅɪᴛɪɴɢ ᴢᴏɴᴇ 🎨   ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 🎭 *%[3]ss / %[3]ssticker* [reply image]
-    ╰➤ _Convert Image to Sticker_
-
- 🖼️ *%[3]stoimg* [reply sticker]
-    ╰➤ _Convert Sticker to Image_
-
- 🎞️ *%[3]stogif* [reply sticker]
-    ╰➤ _Convert Sticker to GIF_
-
- 🎬 *%[3]stovideo* [reply sticker]
-    ╰➤ _Convert Sticker to Video_
-
- 🔗 *%[3]stourl* [reply media]
-    ╰➤ _Upload Media to Link_
-
- 🎵 *%[3]stoptt* [reply audio]
-    ╰➤ _Convert Audio to Voice Note_
-
- ✨ *%[3]sfancy* [text]
-    ╰➤ _Generate Fancy Fonts_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃    ✨ ᴀɪ ᴛᴏᴏʟs ✨     ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
- 🎨 *%[3]simg* [prompt]
-    ╰➤ _Generate AI Image_
-
- 💫 *%[3]sremini* [reply img]
-    ╰➤ _Enhance Image Quality_
-
- 🪄 *%[3]sremovebg* [reply img]
-    ╰➤ _Remove Background_
-
- 🌍 *%[3]str* [lang] [text]
-    ╰➤ _Translate Text_
-
- 📷 *%[3]sss* [website link]
-    ╰➤ _Take Website Screenshot_
-
- 🔍 *%[3]sgoogle* [query]
-    ╰➤ _Search on Google_
-
- 🌤️ *%[3]sweather* [city]
-    ╰➤ _Check City Weather_
-
-┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  ✨ ᴘᴏᴡᴇʀᴇᴅ ʙʏ ❤️    ┃
-┃   ʜɪɴᴀ x 🔥 ʟᴇɢᴇɴᴅ ✨ ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
-
-   Powered by ❤️HINA x LEGEND 🔥`, 
+	menu := fmt.Sprintf(`╭━━━〔 👑 𝗟𝗘𝗚𝗘𝗡𝗗 𝘅 𝗛𝗜𝗡𝗔 〕━━━╮
+┃      ✨ 𝗢𝗙𝗙𝗜𝗖𝗜𝗔𝗟 𝗕𝗢𝗧 ✨
+┃
+┃ 👤 𝗢𝘄𝗻𝗲𝗿  : MA LEGEND
+┃ ⚙️ 𝗠𝗼𝗱𝗲   : %[1]s
+┃ ⏱️ 𝗨𝗽𝘁𝗶𝗺𝗲 : %[2]s
+┃ ⚡ 𝗣𝗿𝗲𝗳𝗶𝘅  : [ %[3]s ]
+╰━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭─❖ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥*
+│ ▸ *%[3]splay* [name] — Song
+│ ▸ *%[3]svideo* [name] — Video
+│ ▸ *%[3]syt* [link] — YouTube
+│ ▸ *%[3]syts* [query] — YT Search
+│ ▸ *%[3]stt* [link] — TikTok
+│ ▸ *%[3]sttsearch* [query] — TT Search
+│ ▸ *%[3]sfb* [link] — Facebook
+│ ▸ *%[3]sig* [link] — Instagram
+│ ▸ *%[3]sx* [link] — X / Twitter
+│ ▸ *%[3]ssnap* [link] — Snapchat
+│ ▸ *%[3]spin* [link] — Pinterest
+│ ▸ *%[3]sreddit* [link] — Reddit
+╰───────────────────
+
+╭─❖ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘*
+│ ▸ *%[3]sai* [text] — AI Chat
+│ ▸ *%[3]sgpt* [text] — ChatGPT
+│ ▸ *%[3]sgemini* [text] — Gemini
+│ ▸ *%[3]simg* [prompt] — AI Image
+│ ▸ *%[3]stts* [text] — Text to Voice
+│ ▸ *%[3]sgtts* [text] — Google Voice
+│ ▸ *%[3]str* [lang] [text] — Translate
+╰───────────────────
+
+╭─❖ 🎨 *𝗘𝗗𝗜𝗧𝗜𝗡𝗚*
+│ ▸ *%[3]ss* [reply img] — Sticker
+│ ▸ *%[3]stoimg* [reply] — To Image
+│ ▸ *%[3]stogif* [reply] — To GIF
+│ ▸ *%[3]stovideo* [reply] — To Video
+│ ▸ *%[3]stoptt* [reply] — To Voice Note
+│ ▸ *%[3]stourl* [reply] — Media to Link
+│ ▸ *%[3]sfancy* [text] — Fancy Fonts
+│ ▸ *%[3]sremini* [reply img] — Enhance
+│ ▸ *%[3]sremovebg* [reply img] — Remove BG
+│ ▸ *%[3]smusic* [reply audio] — Music Mix
+│ ▸ *%[3]svc* [reply voice] — Voice Change
+╰───────────────────
+
+╭─❖ 🛠️ *𝗨𝗧𝗜𝗟𝗜𝗧𝗬*
+│ ▸ *%[3]svv* [reply media] — View-Once
+│ ▸ *%[3]sid* — Chat ID
+│ ▸ *%[3]sdp* [number] — Profile Pic
+│ ▸ *%[3]sweather* [city] — Weather
+│ ▸ *%[3]sgoogle* [query] — Search
+│ ▸ *%[3]sss* [link] — Screenshot
+│ ▸ *%[3]spair* [number] — Connect Bot
+╰───────────────────
+
+╭─❖ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡*
+│ ▸ *%[3]skick* [@tag] — Remove
+│ ▸ *%[3]sadd* [number] — Add Member
+│ ▸ *%[3]spromote* [@tag] — Make Admin
+│ ▸ *%[3]sdemote* [@tag] — Remove Admin
+│ ▸ *%[3]stagall* [text] — Tag All
+│ ▸ *%[3]shidetag* [text] — Hidden Tag
+│ ▸ *%[3]sgroup* [open/close] — Settings
+│ ▸ *%[3]sdel* [reply] — Delete Msg
+│ ▸ *%[3]santilink* [on/off]
+│ ▸ *%[3]santipic* [on/off]
+│ ▸ *%[3]santivideo* [on/off]
+│ ▸ *%[3]santisticker* [on/off]
+│ ▸ *%[3]swelcome* [on/off]
+╰───────────────────
+
+╭─❖ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬*
+│ ▸ *%[3]ssetprefix* [symbol]
+│ ▸ *%[3]smode* [public/private]
+│ ▸ *%[3]salwaysonline* [on/off]
+│ ▸ *%[3]sautoread* [on/off]
+│ ▸ *%[3]sautoreact* [on/off]
+│ ▸ *%[3]sautostatus* [on/off]
+│ ▸ *%[3]sstatusreact* [on/off]
+│ ▸ *%[3]santidelete* [on/off]
+│ ▸ *%[3]santivv* [on/off]
+│ ▸ *%[3]santicall* [on/off]
+│ ▸ *%[3]santidm* [on/off]
+│ ▸ *%[3]santichat* [on/off]
+│ ▸ *%[3]slistbots* — Active Bots
+│ ▸ *%[3]sstats* — Bot Stats
+╰───────────────────
+
+   ✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗠𝗔 𝗟𝗘𝗚𝗘𝗡𝗗 👑`, 
 	strings.ToUpper(settings.Mode), uptimeStr, settings.Prefix)
 
 	client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
