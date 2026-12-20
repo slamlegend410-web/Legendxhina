@@ -113,7 +113,7 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 					mediaType := ""
 					var mediaMsg interface{}
 
-					actualMsg := msg.GetMessage()
+					actualMsg := unwrapMediaMessage(msg.GetMessage())
 
 					if actualMsg.GetConversation() != "" {
 						textBody = actualMsg.GetConversation()
@@ -273,19 +273,23 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 				textBody = v.Message.GetConversation()
 			}
 
-			if img := v.Message.GetImageMessage(); img != nil {
+			innerMsg := unwrapMediaMessage(v.Message)
+			if img := innerMsg.GetImageMessage(); img != nil {
 				if img.GetCaption() != "" { textBody = img.GetCaption() }
+				if textBody == "" { textBody = "📷 Photo" }
 				hasMedia = true; mediaType = "image"; mediaMsg = img
-			} else if vid := v.Message.GetVideoMessage(); vid != nil {
+			} else if vid := innerMsg.GetVideoMessage(); vid != nil {
 				if vid.GetCaption() != "" { textBody = vid.GetCaption() }
+				if textBody == "" { textBody = "🎥 Video" }
 				hasMedia = true; mediaType = "video"; mediaMsg = vid
-			} else if doc := v.Message.GetDocumentMessage(); doc != nil {
+			} else if doc := innerMsg.GetDocumentMessage(); doc != nil {
 				if doc.GetCaption() != "" { textBody = doc.GetCaption() }
 				if textBody == "" { textBody = doc.GetFileName() }
 				hasMedia = true; mediaType = "document"; mediaMsg = doc
-			} else if audio := v.Message.GetAudioMessage(); audio != nil {
+			} else if audio := innerMsg.GetAudioMessage(); audio != nil {
+				if textBody == "" { textBody = "🎵 Audio" }
 				hasMedia = true; mediaType = "audio"; mediaMsg = audio
-			} else if stk := v.Message.GetStickerMessage(); stk != nil {
+			} else if stk := innerMsg.GetStickerMessage(); stk != nil {
 				hasMedia = true; mediaType = "sticker"; mediaMsg = stk
 				textBody = "🖼️ Sticker"
 			}
