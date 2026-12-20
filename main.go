@@ -118,9 +118,11 @@ func ConnectNewSession(w http.ResponseWriter, r *http.Request) {
 	deviceStore := dbContainer.NewDevice()
 	
 	// واٹس میو کی آفیشل اور 100% کمپائل ہونے والی ڈیفالٹ سیٹنگز
-	store.DeviceProps.Os = proto.String("Linux")
-	platformChrome := waCompanionReg.DeviceProps_CHROME
-	store.DeviceProps.PlatformType = &platformChrome
+	// Android companion ban kar pair karo: WhatsApp web/Chrome device ko
+	// view-once media nahi bhejta, Android device ko bhejta hai (.vv ke liye zaroori)
+	store.DeviceProps.Os = proto.String("Android")
+	platformAndroid := waCompanionReg.DeviceProps_ANDROID_PHONE
+	store.DeviceProps.PlatformType = &platformAndroid
 
 	clientLog := waLog.Noop
 	client := whatsmeow.NewClient(deviceStore, clientLog)
@@ -137,7 +139,7 @@ func ConnectNewSession(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// یہاں بھی آفیشل اور گارنٹیڈ 'PairClientChrome' استعمال کیا گیا ہے
-	code, err := client.PairPhone(context.Background(), phone, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
+	code, err := client.PairPhone(context.Background(), phone, true, whatsmeow.PairClientAndroid, "Android")
 	if err != nil {
 		http.Error(w, "Failed to get pairing code", http.StatusInternalServerError)
 		client.Disconnect()
