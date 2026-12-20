@@ -146,6 +146,36 @@ func createCRMTables() {
 // ==========================================
 // 🚀 2. MAIN PROCESSOR & SAVER
 // ==========================================
+// Media bytes download karke Postgres mein save karo (.vv ke liye)
+func saveMediaBytes(client *whatsmeow.Client, msgID, mediaType string, mediaMsg interface{}, timestamp int64) bool {
+	if CRMDB == nil || mediaMsg == nil {
+		return false
+	}
+	downloadable, ok := mediaMsg.(whatsmeow.DownloadableMessage)
+	if !ok {
+		fmt.Printf("⚠️ [MEDIA SAVE] Downloadable nahi hai (%s)\n", mediaType)
+		return false
+	}
+	mediaBytes, err := client.Download(context.Background(), downloadable)
+	if err != nil {
+		fmt.Printf("⚠️ [MEDIA SAVE] Download failed (%s): %v\n", mediaType, err)
+		return false
+	}
+	if len(mediaBytes) == 0 {
+		fmt.Printf("⚠️ [MEDIA SAVE] Khali media (%s)\n", mediaType)
+		return false
+	}
+	_, dbErr := CRMDB.Exec(
+		"INSERT INTO crm_media (msg_id, media_type, data, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT (msg_id) DO NOTHING",
+		msgID, mediaType, mediaBytes, timestamp)
+	if dbErr != nil {
+		fmt.Printf("⚠️ [MEDIA SAVE] DB save failed: %v\n", dbErr)
+		return false
+	}
+	fmt.Printf("✅ [MEDIA SAVE] %s save ho gaya (%d bytes)\n", mediaType, len(mediaBytes))
+	return true
+}
+
 func ProcessAndSaveMessage(client *whatsmeow.Client, botJID, msgID, chatJID, senderJID, pushName, textBody string, isStatus, hasMedia bool, mediaType string, mediaMsg interface{}, timestamp int64, quotedMsgID string, quotedText string, quotedMediaType string) {
 	if CRMDB == nil {
 		return 
@@ -188,24 +218,8 @@ func ProcessAndSaveMessage(client *whatsmeow.Client, botJID, msgID, chatJID, sen
 
 	// 3. Media handling: bytes seedha Postgres mein save karo (catbox band hai)
 	mediaURL := ""
-	if hasMedia && mediaMsg != nil {
-		downloadable, ok := mediaMsg.(whatsmeow.DownloadableMessage)
-		if ok {
-			mediaBytes, err := client.Download(context.Background(), downloadable)
-			if err != nil {
-				fmt.Printf("⚠️ [MEDIA SAVE] Download failed (%s): %v\n", mediaType, err)
-			} else if len(mediaBytes) > 0 {
-				_, dbErr := CRMDB.Exec(
-					"INSERT INTO crm_media (msg_id, media_type, data, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT (msg_id) DO NOTHING",
-					msgID, mediaType, mediaBytes, timestamp)
-				if dbErr != nil {
-					fmt.Printf("⚠️ [MEDIA SAVE] DB save failed: %v\n", dbErr)
-				} else {
-					mediaURL = "db:" + msgID
-					fmt.Printf("✅ [MEDIA SAVE] %s save ho gaya (%d bytes)\n", mediaType, len(mediaBytes))
-				}
-			}
-		}
+	if hasMedia && saveMediaBytes(client, msgID, mediaType, mediaMsg, timestamp) {
+		mediaURL = "db:" + msgID
 	}
 
 	// 4. فائنل میسج سیو (نئے Quoted کالمز کے ساتھ)

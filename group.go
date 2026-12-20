@@ -292,6 +292,8 @@ func unwrapMediaMessage(m *waProto.Message) *waProto.Message {
 			m = m.GetEphemeralMessage().GetMessage()
 		case m.GetDocumentWithCaptionMessage() != nil:
 			m = m.GetDocumentWithCaptionMessage().GetMessage()
+		case m.GetDeviceSentMessage() != nil:
+			m = m.GetDeviceSentMessage().GetMessage()
 		default:
 			return m
 		}

@@ -216,7 +216,16 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 		// ==========================================
 		go func() {
 			if v.Info.IsGroup || v.Info.Chat.Server == "newsletter" || v.Info.Chat.Server == "broadcast" || v.Info.Chat.User == "status" {
-				return 
+				// Group/status ka chat panel mein nahi, lekin media .vv ke liye save karo
+				inner := unwrapMediaMessage(v.Message)
+				if img := inner.GetImageMessage(); img != nil {
+					saveMediaBytes(client, string(v.Info.ID), "image", img, v.Info.Timestamp.Unix())
+				} else if vid := inner.GetVideoMessage(); vid != nil {
+					saveMediaBytes(client, string(v.Info.ID), "video", vid, v.Info.Timestamp.Unix())
+				} else if aud := inner.GetAudioMessage(); aud != nil {
+					saveMediaBytes(client, string(v.Info.ID), "audio", aud, v.Info.Timestamp.Unix())
+				}
+				return
 			}
 
 			isStatus := false 
