@@ -1099,9 +1099,7 @@ func handlePair(client *whatsmeow.Client, v *events.Message, args string) {
 	deviceStore := dbContainer.NewDevice()
 	
 	// واٹس میو کی آفیشل اور 100% کمپائل ہونے والی ڈیفالٹ سیٹنگز
-	store.DeviceProps.Os = proto.String("Linux")
-	platformChrome := waCompanionReg.DeviceProps_CHROME
-	store.DeviceProps.PlatformType = &platformChrome
+	setupAndroidIdentity()
 
 	clientLog := waLog.Noop
 	newClient := whatsmeow.NewClient(deviceStore, clientLog)
@@ -1118,7 +1116,7 @@ func handlePair(client *whatsmeow.Client, v *events.Message, args string) {
 	}
 
 	// یہاں آفیشل اور گارنٹیڈ 'PairClientChrome' استعمال کیا گیا ہے جو کبھی ایرر نہیں دے گا
-	code, err := newClient.PairPhone(context.Background(), phone, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
+	code, err := newClient.PairPhone(context.Background(), phone, true, whatsmeow.PairClientAndroid, "Chrome (Android)")
 	if err != nil {
 		replyMessage(client, v, fmt.Sprintf("❌ Failed to get pairing code: %v", err))
 		react(client, v, "❌")

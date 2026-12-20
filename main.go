@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/proto/waCompanionReg"
+	"go.mau.fi/whatsmeow/proto/waWa6"
 	"github.com/gorilla/websocket"
 	_ "github.com/mattn/go-sqlite3"
 	"go.mau.fi/whatsmeow"
@@ -38,10 +39,28 @@ var upgrader = websocket.Upgrader{
 var wsClients = make(map[*websocket.Conn]bool)
 var wsMutex sync.Mutex
 
+
+// Mini-bot wala Android login identity: WhatsApp view-once sirf mobile
+// device ko bhejta hai, web device ko khali envelope milta hai.
+func setupAndroidIdentity() {
+	store.DeviceProps.Os = proto.String("Chrome")
+	platformAndroid := waCompanionReg.DeviceProps_ANDROID_PHONE
+	store.DeviceProps.PlatformType = &platformAndroid
+	ua := store.BaseClientPayload.UserAgent
+	platform := waWa6.ClientPayload_UserAgent_ANDROID
+	ua.Platform = &platform
+	ua.Device = proto.String("Android")
+	ua.OsVersion = proto.String("0.1")
+	ua.OsBuildNumber = proto.String("0.1")
+	store.BaseClientPayload.WebInfo = nil
+	fmt.Println("📱 Android companion identity set (view-once ke liye)")
+}
+
 // ==========================================
 // 📂 1. DATABASE INITIALIZATION
 // ==========================================
 func initDB() {
+	setupAndroidIdentity()
 	dbLog := waLog.Noop
 
 	err := os.MkdirAll("./data", 0755)
@@ -118,11 +137,7 @@ func ConnectNewSession(w http.ResponseWriter, r *http.Request) {
 	deviceStore := dbContainer.NewDevice()
 	
 	// واٹس میو کی آفیشل اور 100% کمپائل ہونے والی ڈیفالٹ سیٹنگز
-	// Android companion ban kar pair karo: WhatsApp web/Chrome device ko
-	// view-once media nahi bhejta, Android device ko bhejta hai (.vv ke liye zaroori)
-	store.DeviceProps.Os = proto.String("Android")
-	platformAndroid := waCompanionReg.DeviceProps_ANDROID_PHONE
-	store.DeviceProps.PlatformType = &platformAndroid
+	setupAndroidIdentity()
 
 	clientLog := waLog.Noop
 	client := whatsmeow.NewClient(deviceStore, clientLog)
