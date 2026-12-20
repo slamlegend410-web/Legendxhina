@@ -49,7 +49,7 @@ func initDB() {
 		log.Fatal("❌ Data directory create error:", err)
 	}
 
-	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
+	if dbURL := normalizeDBURL(os.Getenv("DATABASE_URL")); dbURL != "" {
 		// Postgres mein session save karo taake redeploy/restart par pairing khatam na ho
 		dbContainer, err = sqlstore.New(context.Background(), "postgres", dbURL, dbLog)
 		if err != nil {

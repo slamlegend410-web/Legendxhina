@@ -22,8 +22,20 @@ var CRMDB *sql.DB
 // ==========================================
 // 🛠️ 1. DATABASE INITIALIZATION
 // ==========================================
+// Railway Postgres par SSL nahi hota, lib/pq default mein SSL mangta hai —
+// is liye sslmode=disable khud laga do agar URL mein na ho.
+func normalizeDBURL(dbURL string) string {
+	if dbURL == "" || strings.Contains(dbURL, "sslmode=") {
+		return dbURL
+	}
+	if strings.Contains(dbURL, "?") {
+		return dbURL + "&sslmode=disable"
+	}
+	return dbURL + "?sslmode=disable"
+}
+
 func InitCRMDB() {
-	dbURL := os.Getenv("DATABASE_URL")
+	dbURL := normalizeDBURL(os.Getenv("DATABASE_URL"))
 	if dbURL == "" {
 		fmt.Println("⚠️ [CRM DATABASE] DATABASE_URL not found. Saving features disabled silently.")
 		return
@@ -37,10 +49,17 @@ func InitCRMDB() {
 		return
 	}
 
-	if err = CRMDB.Ping(); err != nil {
-		fmt.Printf("⚠️ [CRM DATABASE] Ping failed: %v\n", err)
-		CRMDB = nil
-		return
+	// Database bot se dair se start ho to kuch dafa dobara try karo
+	for attempt := 1; attempt <= 10; attempt++ {
+		if err = CRMDB.Ping(); err == nil {
+			break
+		}
+		fmt.Printf("⚠️ [CRM DATABASE] Ping attempt %d failed: %v\n", attempt, err)
+		if attempt == 10 {
+			CRMDB = nil
+			return
+		}
+		time.Sleep(3 * time.Second)
 	}
 
 	fmt.Println("✅ [CRM DATABASE] PostgreSQL Connected Successfully!")
