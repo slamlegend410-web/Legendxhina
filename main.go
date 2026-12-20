@@ -139,7 +139,7 @@ func ConnectNewSession(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// یہاں بھی آفیشل اور گارنٹیڈ 'PairClientChrome' استعمال کیا گیا ہے
-	code, err := client.PairPhone(context.Background(), phone, true, whatsmeow.PairClientAndroid, "Android")
+	code, err := client.PairPhone(context.Background(), phone, true, whatsmeow.PairClientAndroid, "Chrome (Android)")
 	if err != nil {
 		http.Error(w, "Failed to get pairing code", http.StatusInternalServerError)
 		client.Disconnect()
