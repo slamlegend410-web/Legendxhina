@@ -119,6 +119,69 @@
     .stats { grid-template-columns: repeat(2, 1fr); }
     .brand small { display: none; }
   }
+  /* ---------- Tabs + Chats ---------- */
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+  .tab-btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); font-size: 15px; font-weight: 700; }
+  .tab-btn.active { background: rgba(245,197,66,.15); border-color: var(--gold); color: var(--gold2); }
+  .chat-shell { display: grid; grid-template-columns: 340px 1fr; gap: 0; background: var(--card);
+    border: 1px solid var(--border); border-radius: 18px; overflow: hidden; height: calc(100vh - 190px); min-height: 480px; }
+  .chat-list-pane { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .chat-tools { padding: 14px; border-bottom: 1px solid var(--border); }
+  .chat-tools select, .chat-tools input { width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 14px; outline: none; margin-bottom: 8px; }
+  .chat-tools select:focus, .chat-tools input:focus { border-color: var(--gold); }
+  #chatList { overflow-y: auto; flex: 1; }
+  .chat-item { display: flex; gap: 11px; padding: 12px 14px; cursor: pointer; border-bottom: 1px solid rgba(42,42,61,.6); align-items: center; }
+  .chat-item:hover, .chat-item.active { background: var(--card2); }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; flex: none; object-fit: cover;
+    background: linear-gradient(135deg, var(--gold), #b8860b); color: #1a1400; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .chat-meta { flex: 1; min-width: 0; }
+  .chat-name { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-last { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .chat-time { color: var(--muted); font-size: 11px; flex: none; }
+  .chat-conv-pane { display: flex; flex-direction: column; min-height: 0; background: #0d0d14; }
+  .conv-head { display: flex; align-items: center; gap: 11px; padding: 11px 14px; background: var(--card);
+    border-bottom: 1px solid var(--border); }
+  .conv-head .avatar { width: 40px; height: 40px; font-size: 16px; }
+  .conv-title { flex: 1; min-width: 0; }
+  .conv-title .chat-name { font-size: 15px; }
+  .conv-title .chat-last { font-size: 12px; }
+  #backBtn { display: none; }
+  #messagesBox { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 7px; }
+  .msg { max-width: 72%; padding: 8px 11px 6px; border-radius: 13px; font-size: 14.5px; line-height: 1.42;
+    word-break: break-word; position: relative; }
+  .msg.them { background: #1e1e2e; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.me { background: #14532d; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg .sender { font-size: 11.5px; font-weight: 700; color: var(--gold2); margin-bottom: 2px; }
+  .msg .quoted { background: rgba(0,0,0,.28); border-left: 3px solid var(--gold); border-radius: 7px;
+    padding: 5px 8px; font-size: 12.5px; color: #cfcfe0; margin-bottom: 5px; }
+  .msg img, .msg video { max-width: 100%; border-radius: 9px; display: block; margin-bottom: 4px; }
+  .msg audio { width: 230px; max-width: 100%; display: block; }
+  .msg .mtime { font-size: 10.5px; color: rgba(255,255,255,.55); text-align: right; margin-top: 3px; }
+  .msg-actions { display: none; gap: 4px; margin-top: 5px; }
+  .msg:hover .msg-actions, .msg:focus-within .msg-actions { display: flex; }
+  .msg-actions button { background: rgba(0,0,0,.3); border: none; color: #fff; border-radius: 7px;
+    padding: 3px 8px; font-size: 12px; cursor: pointer; }
+  .reply-bar { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--card2);
+    border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .composer { display: flex; gap: 8px; padding: 11px 12px; background: var(--card); border-top: 1px solid var(--border); align-items: center; }
+  .composer input[type="text"] { flex: 1; padding: 12px 15px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); font-size: 15px; outline: none; min-width: 0; }
+  .composer input[type="text"]:focus { border-color: var(--gold); }
+  .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: none; flex: none; font-size: 18px;
+    background: var(--card2); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .send-btn { background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #1a1400; font-weight: 800; }
+  @media (max-width: 860px) {
+    .chat-shell { grid-template-columns: 1fr; height: calc(100vh - 175px); }
+    .chat-list-pane { border-right: none; }
+    .chat-conv-pane { display: none; }
+    .chat-shell.show-conv .chat-list-pane { display: none; }
+    .chat-shell.show-conv .chat-conv-pane { display: flex; }
+    #backBtn { display: flex; }
+    .msg { max-width: 86%; }
+  }
 </style>
 </head>
 <body>
@@ -156,6 +219,57 @@
   </header>
 
   <main>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabChats">💬 Chats</button>
+      <button class="tab-btn" id="tabKeys">🔑 VIP Keys</button>
+    </div>
+
+    <section id="chatsView">
+      <div class="chat-shell" id="chatShell">
+        <aside class="chat-list-pane">
+          <div class="chat-tools">
+            <select id="botSelect"><option value="">Bot number select karo…</option></select>
+            <div class="row-flex">
+              <input type="text" id="manualBotInput" placeholder="Ya bot number likho 92300…" style="margin-bottom:0">
+              <button class="btn-small" id="manualBotBtn" type="button">Load</button>
+            </div>
+            <div style="height:8px"></div>
+            <input type="text" id="chatSearch" placeholder="🔍 Chat search karo…" style="margin-bottom:8px">
+            <div class="row-flex">
+              <input type="text" id="newChatInput" placeholder="Naya chat: number 92300…" style="margin-bottom:0">
+              <button class="btn-small" id="newChatBtn" type="button">+ Chat</button>
+            </div>
+          </div>
+          <div id="chatList"><div class="empty">Pehle bot number select karo, phir us ke chats yahan ayenge.</div></div>
+        </aside>
+        <section class="chat-conv-pane">
+          <div class="conv-head">
+            <button class="icon-btn" id="backBtn" type="button">←</button>
+            <div class="avatar" id="convAvatar">?</div>
+            <div class="conv-title">
+              <div class="chat-name" id="convName">Koi chat select karo</div>
+              <div class="chat-last" id="convSub">Left side se chat kholo</div>
+            </div>
+            <button class="btn" id="blockBtn" type="button">🚫 Block</button>
+            <button class="btn btn-danger" id="deleteChatBtn" type="button">🗑️</button>
+          </div>
+          <div id="messagesBox"><div class="empty">Messages yahan dikhenge.</div></div>
+          <div class="reply-bar hidden" id="replyBar">
+            <span style="flex:1" id="replyText"></span>
+            <button class="btn" id="cancelReplyBtn" type="button">✕</button>
+          </div>
+          <form class="composer" id="composerForm">
+            <label class="icon-btn" title="Photo/video/audio bhejo">📎
+              <input type="file" id="mediaInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.zip">
+            </label>
+            <input type="text" id="msgInput" placeholder="Message likho…" autocomplete="off">
+            <button class="icon-btn send-btn" id="sendBtn" type="submit" title="Bhejo">➤</button>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <section id="keysView" class="hidden">
     <div class="stats">
       <div class="stat"><div class="num" id="statKeys">–</div><div class="lbl">Total Keys</div></div>
       <div class="stat"><div class="num" id="statAdminKeys">–</div><div class="lbl">Admin Keys</div></div>
@@ -215,6 +329,7 @@
         <div id="keysList"><div class="empty">Loading…</div></div>
       </div>
     </div>
+    </section>
   </main>
 </section>
 
@@ -239,6 +354,10 @@
     return String(s).replace(/[&<>"']/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
+  }
+
+  function authHeaders() {
+    return { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey };
   }
 
   async function api(path, options) {
@@ -276,6 +395,7 @@
 
   function logout(msg) {
     adminKey = '';
+    stopChatPolling();
     sessionStorage.removeItem('legend_admin_key');
     showLogin(msg || '');
   }
@@ -306,6 +426,7 @@
       $('adminKeyInput').value = '';
       showDashboard();
       await loadData();
+      startChatPolling();
       toast('Welcome back, Legend! 👑');
     } catch (err) {
       showLogin('Server se connect nahi ho saka. Bot chal raha hai?');
@@ -329,6 +450,7 @@
       renderStats();
       renderKeys();
       renderBots();
+      renderBotSelector();
       renderBotChips();
     } catch (err) {
       if (err.message !== 'Unauthorized') toast(err.message, true);
@@ -517,10 +639,294 @@
     }
   }
 
+  /* ---------- Chats panel ---------- */
+  let currentBot = '';
+  let currentChat = null; // {jid, name, dp}
+  let allChats = [];
+  let replyTo = null; // {msg_id, sender_jid, text}
+  let chatPollTimer = null;
+
+
+  function switchTab(which) {
+    $('tabChats').classList.toggle('active', which === 'chats');
+    $('tabKeys').classList.toggle('active', which === 'keys');
+    $('chatsView').classList.toggle('hidden', which !== 'chats');
+    $('keysView').classList.toggle('hidden', which !== 'keys');
+  }
+  $('tabChats').addEventListener('click', () => switchTab('chats'));
+  $('tabKeys').addEventListener('click', () => switchTab('keys'));
+
+  function cleanNum(jid) { return String(jid || '').split('@')[0].split(':')[0]; }
+  function fmtTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts * 1000), now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    if (sameDay) return d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+    const yest = new Date(now); yest.setDate(now.getDate() - 1);
+    if (d.toDateString() === yest.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], {day: 'numeric', month: 'short'});
+  }
+  function avatarHTML(name, dp) {
+    if (dp) return '<img class="avatar" src="' + escapeHtml(dp) + '" alt="" onerror="this.outerHTML=\'<div class=&quot;avatar&quot;>' +
+      escapeHtml((name || '?').trim().charAt(0).toUpperCase() || '?') + '</div>\'">';
+    return '<div class="avatar">' + escapeHtml((name || '?').trim().charAt(0).toUpperCase() || '?') + '</div>';
+  }
+
+  function renderBotSelector() {
+    const sel = $('botSelect');
+    const prev = sel.value || currentBot;
+    sel.innerHTML = '<option value="">Bot number select karo…</option>' +
+      activeBots.map(b => '<option value="' + escapeHtml(b) + '">🤖 ' + escapeHtml(cleanNum(b)) + '</option>').join('');
+    if (prev && activeBots.includes(prev)) sel.value = prev;
+    if (!currentBot && activeBots.length === 1) {
+      sel.value = activeBots[0];
+      selectBot(activeBots[0]);
+    }
+  }
+  $('botSelect').addEventListener('change', (e) => selectBot(e.target.value));
+  $('manualBotBtn').addEventListener('click', () => {
+    const v = $('manualBotInput').value.replace(/[^0-9]/g, '');
+    if (!v) { toast('Bot number likho', true); return; }
+    selectBot(v);
+  });
+
+  async function selectBot(bot) {
+    currentBot = cleanNum(bot);
+    currentChat = null;
+    $('chatShell').classList.remove('show-conv');
+    $('convName').textContent = 'Koi chat select karo';
+    $('convSub').textContent = currentBot ? ('Bot: ' + currentBot) : 'Left side se chat kholo';
+    $('messagesBox').innerHTML = '<div class="empty">Messages yahan dikhenge.</div>';
+    if (!currentBot) return;
+    await loadChats();
+  }
+
+  async function loadChats() {
+    if (!currentBot) return;
+    try {
+      const res = await fetch('/api/chats?bot_jid=' + encodeURIComponent(currentBot), {headers: authHeaders()});
+      if (!res.ok) throw new Error(await res.text());
+      allChats = await res.json() || [];
+      renderChatList();
+    } catch (err) {
+      $('chatList').innerHTML = '<div class="empty">Chats load nahi hue: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
+
+  function renderChatList() {
+    const q = $('chatSearch').value.trim().toLowerCase();
+    const list = allChats.filter(c => !q ||
+      (c.push_name || '').toLowerCase().includes(q) || cleanNum(c.chat_jid).includes(q));
+    if (!list.length) {
+      $('chatList').innerHTML = '<div class="empty">' +
+        (allChats.length ? 'Search se koi chat nahi mili.' :
+          'Is bot ke abhi koi chats nahi hain.<br>WhatsApp pair karke kisi ko message karo, chats yahan aana shuru ho jayengi.') + '</div>';
+      return;
+    }
+    $('chatList').innerHTML = list.map(c => {
+      const name = c.push_name && cleanNum(c.push_name) !== cleanNum(c.chat_jid) ? c.push_name : cleanNum(c.chat_jid);
+      const active = currentChat && cleanNum(currentChat.jid) === cleanNum(c.chat_jid) ? ' active' : '';
+      return '<div class="chat-item' + active + '" data-jid="' + escapeHtml(c.chat_jid) + '">' +
+        avatarHTML(name, c.dp_url) +
+        '<div class="chat-meta"><div class="chat-name">' + escapeHtml(name) + '</div>' +
+        '<div class="chat-last">' + escapeHtml(c.last_message || '') + '</div></div>' +
+        '<div class="chat-time">' + fmtTime(c.updated_at) + '</div></div>';
+    }).join('');
+    $('chatList').querySelectorAll('.chat-item').forEach(el => {
+      el.addEventListener('click', () => {
+        const c = allChats.find(x => x.chat_jid === el.dataset.jid);
+        if (c) openChat(c.chat_jid, c.push_name, c.dp_url);
+      });
+    });
+  }
+  $('chatSearch').addEventListener('input', renderChatList);
+
+  $('newChatBtn').addEventListener('click', () => {
+    const v = $('newChatInput').value.replace(/[^0-9]/g, '');
+    if (!currentBot) { toast('Pehle bot number select karo', true); return; }
+    if (!v) { toast('Number likho country code ke sath', true); return; }
+    $('newChatInput').value = '';
+    openChat(v, v, '');
+  });
+
+  async function openChat(jid, name, dp) {
+    currentChat = {jid: cleanNum(jid), name: (name && cleanNum(name) !== cleanNum(jid)) ? name : cleanNum(jid), dp: dp || ''};
+    replyTo = null; updateReplyBar();
+    $('convName').textContent = currentChat.name;
+    $('convSub').textContent = currentChat.jid + '  •  Bot: ' + currentBot;
+    $('convAvatar').outerHTML = avatarHTML(currentChat.name, currentChat.dp).replace('class="avatar"', 'class="avatar" id="convAvatar"');
+    $('chatShell').classList.add('show-conv');
+    renderChatList();
+    await loadMessages(true);
+    $('msgInput').focus();
+  }
+  $('backBtn').addEventListener('click', () => $('chatShell').classList.remove('show-conv'));
+
+  async function loadMessages(scrollBottom) {
+    if (!currentBot || !currentChat) return;
+    try {
+      const res = await fetch('/api/messages?bot_jid=' + encodeURIComponent(currentBot) +
+        '&chat_jid=' + encodeURIComponent(currentChat.jid), {headers: authHeaders()});
+      if (!res.ok) throw new Error(await res.text());
+      const msgs = await res.json() || [];
+      renderMessages(msgs, scrollBottom);
+    } catch (err) {
+      $('messagesBox').innerHTML = '<div class="empty">Messages load nahi hue: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
+
+  function mediaHTML(m) {
+    if (!m.media_url) return '';
+    const url = escapeHtml(m.media_url);
+    const t = (m.media_type || '').toLowerCase();
+    if (t.includes('image') || t.includes('sticker')) return '<img src="' + url + '" alt="photo" loading="lazy">';
+    if (t.includes('video')) return '<video src="' + url + '" controls></video>';
+    if (t.includes('audio') || t.includes('ptt') || t.includes('voice')) return '<audio src="' + url + '" controls></audio>';
+    return '<a href="' + url + '" target="_blank" rel="noopener" style="color:var(--gold2)">📎 ' + escapeHtml(t || 'file') + ' kholo</a><br>';
+  }
+
+  function renderMessages(msgs, scrollBottom) {
+    const box = $('messagesBox');
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+    if (!msgs.length) {
+      box.innerHTML = '<div class="empty">Is chat mein abhi koi message nahi.<br>Neechay se pehla message bhejo 👇</div>';
+      return;
+    }
+    box.innerHTML = msgs.map(m => {
+      const me = cleanNum(m.sender_jid) === currentBot;
+      const quoted = m.quoted_text ? '<div class="quoted">↩ ' + escapeHtml(m.quoted_text) + '</div>' : '';
+      const sender = (!me && cleanNum(m.sender_jid) !== currentChat.jid)
+        ? '<div class="sender">' + escapeHtml(cleanNum(m.sender_jid)) + '</div>' : '';
+      const status = m.is_status ? '<div class="sender">📸 Status</div>' : '';
+      return '<div class="msg ' + (me ? 'me' : 'them') + '" data-msg="' + escapeHtml(m.msg_id) + '">' +
+        status + sender + quoted + mediaHTML(m) +
+        '<span>' + escapeHtml(m.text || '') + '</span>' +
+        '<div class="mtime">' + fmtTime(m.timestamp) + (me ? ' ✓✓' : '') + '</div>' +
+        '<div class="msg-actions">' +
+          '<button type="button" data-act="reply">↩ Reply</button>' +
+          '<button type="button" data-act="react">❤️</button>' +
+          '<button type="button" data-act="react2">😂</button>' +
+          '<button type="button" data-act="del">🗑️ Delete</button>' +
+        '</div></div>';
+    }).join('');
+    box.querySelectorAll('.msg').forEach(el => {
+      const m = msgs.find(x => x.msg_id === el.dataset.msg);
+      el.querySelectorAll('button[data-act]').forEach(btn => {
+        btn.addEventListener('click', () => msgAction(btn.dataset.act, m));
+      });
+    });
+    if (scrollBottom || nearBottom) box.scrollTop = box.scrollHeight;
+  }
+
+  async function msgAction(act, m) {
+    if (!m) return;
+    if (act === 'reply') {
+      replyTo = {msg_id: m.msg_id, sender_jid: m.sender_jid, text: m.text || m.media_type || 'media'};
+      updateReplyBar(); $('msgInput').focus(); return;
+    }
+    if (act === 'react' || act === 'react2') {
+      await chatPost('/api/send_reaction', {bot_jid: currentBot, chat_jid: currentChat.jid,
+        msg_id: m.msg_id, emoji: act === 'react' ? '❤️' : '😂'}, 'Reaction bhej diya');
+      return;
+    }
+    if (act === 'del') {
+      if (!confirm('Ye message delete karna hai? (sab ke liye delete hoga)')) return;
+      const ok = await chatPost('/api/delete_message', {bot_jid: currentBot, chat_jid: currentChat.jid,
+        msg_id: m.msg_id, everyone: true}, 'Message delete ho gaya');
+      if (ok) loadMessages(false);
+    }
+  }
+
+  function updateReplyBar() {
+    $('replyBar').classList.toggle('hidden', !replyTo);
+    if (replyTo) $('replyText').textContent = '↩ Reply: ' + replyTo.text.slice(0, 80);
+  }
+  $('cancelReplyBtn').addEventListener('click', () => { replyTo = null; updateReplyBar(); });
+
+  async function chatPost(path, body, successMsg) {
+    try {
+      const res = await fetch(path, {method: 'POST', headers: authHeaders(), body: JSON.stringify(body)});
+      if (!res.ok) throw new Error(await res.text());
+      if (successMsg) toast(successMsg);
+      return true;
+    } catch (err) {
+      toast('Error: ' + err.message, true);
+      return false;
+    }
+  }
+
+  $('composerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('msgInput').value.trim();
+    if (!currentBot || !currentChat) { toast('Pehle chat select karo', true); return; }
+    if (!text) return;
+    $('sendBtn').disabled = true;
+    const body = {bot_jid: currentBot, chat_jid: currentChat.jid, text: text};
+    if (replyTo) { body.reply_to_msg_id = replyTo.msg_id; body.reply_participant = replyTo.sender_jid; }
+    const ok = await chatPost('/api/send', body, null);
+    $('sendBtn').disabled = false;
+    if (ok) {
+      $('msgInput').value = ''; replyTo = null; updateReplyBar();
+      setTimeout(() => { loadMessages(true); loadChats(); }, 600);
+    }
+  });
+
+  $('mediaInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!currentBot || !currentChat) { toast('Pehle chat select karo', true); return; }
+    let type = 'document';
+    if (file.type.startsWith('image/')) type = 'image';
+    else if (file.type.startsWith('video/')) type = 'video';
+    else if (file.type.startsWith('audio/')) type = 'audio';
+    const fd = new FormData();
+    fd.append('bot_jid', currentBot);
+    fd.append('chat_jid', currentChat.jid);
+    fd.append('media_type', type);
+    fd.append('file', file);
+    if (replyTo) { fd.append('reply_to_msg_id', replyTo.msg_id); fd.append('reply_participant', replyTo.sender_jid); }
+    toast('Media bhej raha hoon…');
+    try {
+      const res = await fetch('/api/send_media', {method: 'POST',
+        headers: {'X-Admin-Key': adminKey}, body: fd});
+      if (!res.ok) throw new Error(await res.text());
+      toast('Media bhej diya ✅');
+      replyTo = null; updateReplyBar();
+      setTimeout(() => { loadMessages(true); loadChats(); }, 800);
+    } catch (err) { toast('Media error: ' + err.message, true); }
+  });
+
+  $('blockBtn').addEventListener('click', async () => {
+    if (!currentChat) { toast('Pehle chat select karo', true); return; }
+    const block = confirm(currentChat.name + ' ko BLOCK karna hai?\n(Cancel dabao to UNBLOCK ho jayega)');
+    await chatPost('/api/block_user', {bot_jid: currentBot, user_jid: currentChat.jid, block: block},
+      block ? 'User block ho gaya 🚫' : 'User unblock ho gaya ✅');
+  });
+
+  $('deleteChatBtn').addEventListener('click', async () => {
+    if (!currentChat) { toast('Pehle chat select karo', true); return; }
+    if (!confirm('Ye chat panel se delete karna hai? Messages bhi delete ho jayenge.')) return;
+    const ok = await chatPost('/api/delete_chat', {bot_jid: currentBot, chat_jid: currentChat.jid}, 'Chat delete ho gayi');
+    if (ok) { currentChat = null; $('chatShell').classList.remove('show-conv');
+      $('messagesBox').innerHTML = '<div class="empty">Messages yahan dikhenge.</div>'; loadChats(); }
+  });
+
+  function startChatPolling() {
+    stopChatPolling();
+    chatPollTimer = setInterval(() => {
+      if (!adminKey || $('dashboardView').classList.contains('hidden')) return;
+      if (currentBot) loadChats();
+      if (currentBot && currentChat) loadMessages(false);
+    }, 8000);
+  }
+  function stopChatPolling() { if (chatPollTimer) clearInterval(chatPollTimer); chatPollTimer = null; }
+
   /* ---------- Start ---------- */
   if (adminKey) {
     showDashboard();
     loadData();
+    startChatPolling();
   } else {
     showLogin('');
   }

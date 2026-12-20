@@ -244,17 +244,17 @@ func main() {
 	mux.HandleFunc("/ws", HandleWebSocket)
 
 	// ⚡ باقی تمام API روٹس
-	mux.HandleFunc("/api/chats", GetChatsAPI)
-	mux.HandleFunc("/api/messages", GetMessagesAPI)
-	mux.HandleFunc("/api/send", SendMessageAPI)
-	mux.HandleFunc("/api/clear_history", ClearBotHistoryAPI)
+	mux.HandleFunc("/api/chats", requireAdmin(GetChatsAPI))
+	mux.HandleFunc("/api/messages", requireAdmin(GetMessagesAPI))
+	mux.HandleFunc("/api/send", requireAdmin(SendMessageAPI))
+	mux.HandleFunc("/api/clear_history", requireAdmin(ClearBotHistoryAPI))
 	
 	// ⚡ VIP Admin / Full WhatsApp API Features
-	mux.HandleFunc("/api/delete_message", DeleteMessageAPI) // Revoke / Delete For Everyone
-	mux.HandleFunc("/api/delete_chat", DeleteChatAPI) // Delete chat / clear messages
-	mux.HandleFunc("/api/send_reaction", SendReactionAPI) // React to message
-	mux.HandleFunc("/api/block_user", BlockUserAPI) // Block/Unblock
-	mux.HandleFunc("/api/send_media", SendMediaAPI) // Send images/video/audio (multipart)
+	mux.HandleFunc("/api/delete_message", requireAdmin(DeleteMessageAPI)) // Revoke / Delete For Everyone
+	mux.HandleFunc("/api/delete_chat", requireAdmin(DeleteChatAPI)) // Delete chat / clear messages
+	mux.HandleFunc("/api/send_reaction", requireAdmin(SendReactionAPI)) // React to message
+	mux.HandleFunc("/api/block_user", requireAdmin(BlockUserAPI)) // Block/Unblock
+	mux.HandleFunc("/api/send_media", requireAdmin(SendMediaAPI)) // Send images/video/audio (multipart)
 	
 	// ⚡ Admin & Auth APIs (VIP Version)
 	mux.HandleFunc("/api/auth/login", LoginAPI)

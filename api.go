@@ -44,6 +44,10 @@ func parseSmartJID(jidStr string) types.JID {
 // 📥 1. GET CHATS LIST API
 // ==========================================
 func GetChatsAPI(w http.ResponseWriter, r *http.Request) {
+	if CRMDB == nil {
+		writeJSONError(w, http.StatusServiceUnavailable, "Database connected nahi hai (DATABASE_URL check karo)")
+		return
+	}
 	botJid := r.URL.Query().Get("bot_jid")
 	if botJid == "" {
 		http.Error(w, "bot_jid required", http.StatusBadRequest)
@@ -68,7 +72,7 @@ func GetChatsAPI(w http.ResponseWriter, r *http.Request) {
 	botClient := activeClients[botJid]
 	clientsMutex.RUnlock()
 
-	var chats []map[string]interface{}
+	chats := []map[string]interface{}{}
 	for rows.Next() {
 		var chatJid, lastMsg string
 		var updatedAt int64
@@ -125,7 +129,7 @@ func GetMessagesAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	var messages []map[string]interface{}
+	messages := []map[string]interface{}{}
 	for rows.Next() {
 		var msgID, sender, text, mediaUrl, mediaType string
 		var quotedMsgID, quotedText, quotedMediaType sql.NullString 
