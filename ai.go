@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -104,9 +105,34 @@ func processAndSendAI(client *whatsmeow.Client, v *events.Message, session AISes
 
 	apiKey := os.Getenv("GROQ_API_KEY")
 	if apiKey == "" {
-		fmt.Println("❌ [AI ERROR] GROQ_API_KEY is missing in Environment Variables!")
-		replyMessage(client, v, "❌ System Error: API Key is missing. Developer ko batao!")
-		react(client, v, "❌")
+		// Free AI fallback (koi key nahi chahiye)
+		last := session.Messages[len(session.Messages)-1].Content
+		aiURL := "https://gen.pollinations.ai/text/" + url.PathEscape(last)
+		httpClient := &http.Client{Timeout: 60 * time.Second}
+		resp, err := httpClient.Get(aiURL)
+		if err != nil {
+			replyMessage(client, v, "❌ AI abhi busy hai, thodi dair baad try karo.")
+			react(client, v, "❌")
+			return
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		aiReplyText := strings.TrimSpace(string(body))
+		if aiReplyText == "" || resp.StatusCode != 200 {
+			replyMessage(client, v, "❌ AI abhi busy hai, thodi dair baad try karo.")
+			react(client, v, "❌")
+			return
+		}
+		msgID := replyMessage(client, v, aiReplyText)
+		session.Messages = append(session.Messages, AIMessage{Role: "assistant", Content: aiReplyText})
+		if msgID != "" {
+			aiCache[msgID] = session
+			go func(id string) {
+				time.Sleep(1 * time.Hour)
+				delete(aiCache, id)
+			}(msgID)
+		}
+		react(client, v, "✅")
 		return
 	}
 

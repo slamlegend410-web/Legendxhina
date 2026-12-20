@@ -909,16 +909,18 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 
 	// 🔥 %[1]s = Mode, %[2]s = Uptime, %[3]s = Prefix 
 	// اس ٹرک کی وجہ سے ہمیں بار بار settings.Prefix نہیں لکھنا پڑے گا!
-	menu := fmt.Sprintf(`╭━━━〔 👑 𝗟𝗘𝗚𝗘𝗡𝗗 𝘅 𝗛𝗜𝗡𝗔 〕━━━╮
-┃      ✨ 𝗢𝗙𝗙𝗜𝗖𝗜𝗔𝗟 𝗕𝗢𝗧 ✨
-┃
-┃ 👤 𝗢𝘄𝗻𝗲𝗿  : MA LEGEND
-┃ ⚙️ 𝗠𝗼𝗱𝗲   : %[1]s
-┃ ⏱️ 𝗨𝗽𝘁𝗶𝗺𝗲 : %[2]s
-┃ ⚡ 𝗣𝗿𝗲𝗳𝗶𝘅  : [ %[3]s ]
-╰━━━━━━━━━━━━━━━━━━━━━━╯
+	menu := fmt.Sprintf(`♛━━━━━━━━━━━━━━━━━━━━♛
+   👑 𝗟𝗘𝗚𝗘𝗡𝗗 𝘅 𝗛𝗜𝗡𝗔 👑
+      ✨ 𝗢𝗙𝗙𝗜𝗖𝗜𝗔𝗟 𝗕𝗢𝗧 ✨
+♛━━━━━━━━━━━━━━━━━━━━♛
+◆ 👤 𝗢𝘄𝗻𝗲𝗿   : MA LEGEND
+◆ ⚙️ 𝗠𝗼𝗱𝗲    : %[1]s
+◆ ⏱️ 𝗨𝗽𝘁𝗶𝗺𝗲  : %[2]s
+◆ ⚡ 𝗣𝗿𝗲𝗳𝗶𝘅   : [ %[3]s ]
+◆ 🔋 𝗦𝘁𝗮𝘁𝘂𝘀  : 🟢 ONLINE
+♛━━━━━━━━━━━━━━━━━━━━♛
 
-╭─❖ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥*
+◆━━❖ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥*
 │ ▸ *%[3]splay* [name] — Song
 │ ▸ *%[3]svideo* [name] — Video
 │ ▸ *%[3]syt* [link] — YouTube
@@ -931,9 +933,9 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ▸ *%[3]ssnap* [link] — Snapchat
 │ ▸ *%[3]spin* [link] — Pinterest
 │ ▸ *%[3]sreddit* [link] — Reddit
-╰───────────────────
+◆━━━━━━━━━━━━━━━◆
 
-╭─❖ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘*
+◆━━❖ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘*
 │ ▸ *%[3]sai* [text] — AI Chat
 │ ▸ *%[3]sgpt* [text] — ChatGPT
 │ ▸ *%[3]sgemini* [text] — Gemini
@@ -941,9 +943,9 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ▸ *%[3]stts* [text] — Text to Voice
 │ ▸ *%[3]sgtts* [text] — Google Voice
 │ ▸ *%[3]str* [lang] [text] — Translate
-╰───────────────────
+◆━━━━━━━━━━━━━━━◆
 
-╭─❖ 🎨 *𝗘𝗗𝗜𝗧𝗜𝗡𝗚*
+◆━━❖ 🎨 *𝗘𝗗𝗜𝗧𝗜𝗡𝗚*
 │ ▸ *%[3]ss* [reply img] — Sticker
 │ ▸ *%[3]stoimg* [reply] — To Image
 │ ▸ *%[3]stogif* [reply] — To GIF
@@ -955,9 +957,9 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ▸ *%[3]sremovebg* [reply img] — Remove BG
 │ ▸ *%[3]smusic* [reply audio] — Music Mix
 │ ▸ *%[3]svc* [reply voice] — Voice Change
-╰───────────────────
+◆━━━━━━━━━━━━━━━◆
 
-╭─❖ 🛠️ *𝗨𝗧𝗜𝗟𝗜𝗧𝗬*
+◆━━❖ 🛠️ *𝗨𝗧𝗜𝗟𝗜𝗧𝗬*
 │ ▸ *%[3]svv* [reply media] — View-Once
 │ ▸ *%[3]sid* — Chat ID
 │ ▸ *%[3]sdp* [number] — Profile Pic
@@ -965,9 +967,9 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ▸ *%[3]sgoogle* [query] — Search
 │ ▸ *%[3]sss* [link] — Screenshot
 │ ▸ *%[3]spair* [number] — Connect Bot
-╰───────────────────
+◆━━━━━━━━━━━━━━━◆
 
-╭─❖ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡*
+◆━━❖ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡*
 │ ▸ *%[3]skick* [@tag] — Remove
 │ ▸ *%[3]sadd* [number] — Add Member
 │ ▸ *%[3]spromote* [@tag] — Make Admin
@@ -981,9 +983,9 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ▸ *%[3]santivideo* [on/off]
 │ ▸ *%[3]santisticker* [on/off]
 │ ▸ *%[3]swelcome* [on/off]
-╰───────────────────
+◆━━━━━━━━━━━━━━━◆
 
-╭─❖ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬*
+◆━━❖ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬*
 │ ▸ *%[3]ssetprefix* [symbol]
 │ ▸ *%[3]smode* [public/private]
 │ ▸ *%[3]salwaysonline* [on/off]
@@ -998,10 +1000,26 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ▸ *%[3]santichat* [on/off]
 │ ▸ *%[3]slistbots* — Active Bots
 │ ▸ *%[3]sstats* — Bot Stats
-╰───────────────────
+◆━━━━━━━━━━━━━━━◆
 
    ✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗠𝗔 𝗟𝗘𝗚𝗘𝗡𝗗 👑`, 
 	strings.ToUpper(settings.Mode), uptimeStr, settings.Prefix)
+
+	// Menu poster image ke sath bhejo (unique LEGEND style)
+	if imgData, err := base64.StdEncoding.DecodeString(menuImageBase64); err == nil && len(imgData) > 0 {
+		if up, upErr := client.Upload(context.Background(), imgData, whatsmeow.MediaImage); upErr == nil {
+			client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
+				ImageMessage: &waProto.ImageMessage{
+					URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
+					MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
+					FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+					FileLength: proto.Uint64(uint64(len(imgData))),
+					Caption:    proto.String(menu),
+				},
+			})
+			return
+		}
+	}
 
 	client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
 		ExtendedTextMessage: &waProto.ExtendedTextMessage{
@@ -1166,7 +1184,7 @@ func handleID(client *whatsmeow.Client, v *events.Message) {
 	}
 
 	// کارڈ کا اینڈ
-	card += "\n\n ╰──────────────────────╯"
+	card += "\n\n ◆━━━━━━━━━━━━━━━◆───╯"
 
 	// 5. میسج سینڈ کریں
 	replyMessage(client, v, card)
@@ -1815,7 +1833,7 @@ func handleListBots(client *whatsmeow.Client, v *events.Message) {
 		i++
 	}
 	
-	msg += "\n╰──────────────────────╯\n_Use .sd <number> to delete a session._"
+	msg += "\n◆━━━━━━━━━━━━━━━◆───╯\n_Use .sd <number> to delete a session._"
 	
 	replyMessage(client, v, msg)
 }

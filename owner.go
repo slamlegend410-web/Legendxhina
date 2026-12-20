@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log"
 	"runtime"
@@ -108,9 +109,83 @@ func initSettingsDB() {
 		}
 	}()
 	
+	restoreSettingsBackup()
+	go settingsBackupLoop()
 	fmt.Println("✅ Database Initialized & Migrated Safely!")
 }
 
+
+
+// Settings ko Postgres mein backup karo taake redeploy par reset na hon
+func settingsBackupLoop() {
+	for {
+		time.Sleep(30 * time.Second)
+		if CRMDB == nil || settingsDB == nil {
+			continue
+		}
+		CRMDB.Exec("CREATE TABLE IF NOT EXISTS settings_backup (id INT PRIMARY KEY, data TEXT, updated_at BIGINT)")
+		dump := map[string][]map[string]interface{}{}
+		for _, table := range []string{"bot_settings", "group_settings"} {
+			rows, err := settingsDB.Query("SELECT * FROM " + table)
+			if err != nil {
+				continue
+			}
+			cols, _ := rows.Columns()
+			for rows.Next() {
+				vals := make([]interface{}, len(cols))
+				ptrs := make([]interface{}, len(cols))
+				for i := range vals {
+					ptrs[i] = &vals[i]
+				}
+				if rows.Scan(ptrs...) != nil {
+					continue
+				}
+				row := map[string]interface{}{}
+				for i, c := range cols {
+					if b, ok := vals[i].([]byte); ok {
+						row[c] = string(b)
+					} else {
+						row[c] = vals[i]
+					}
+				}
+				dump[table] = append(dump[table], row)
+			}
+			rows.Close()
+		}
+		data, _ := json.Marshal(dump)
+		CRMDB.Exec("INSERT INTO settings_backup (id, data, updated_at) VALUES (1, $1, $2) ON CONFLICT (id) DO UPDATE SET data = $1, updated_at = $2", string(data), time.Now().Unix())
+	}
+}
+
+func restoreSettingsBackup() {
+	if CRMDB == nil || settingsDB == nil {
+		return
+	}
+	CRMDB.Exec("CREATE TABLE IF NOT EXISTS settings_backup (id INT PRIMARY KEY, data TEXT, updated_at BIGINT)")
+	var data string
+	if err := CRMDB.QueryRow("SELECT data FROM settings_backup WHERE id = 1").Scan(&data); err != nil || data == "" {
+		return
+	}
+	var dump map[string][]map[string]interface{}
+	if json.Unmarshal([]byte(data), &dump) != nil {
+		return
+	}
+	for table, rows := range dump {
+		for _, row := range rows {
+			cols := []string{}
+			placeholders := []string{}
+			args := []interface{}{}
+			for c, val := range row {
+				cols = append(cols, c)
+				placeholders = append(placeholders, "?")
+				args = append(args, val)
+			}
+			query := fmt.Sprintf("INSERT OR REPLACE INTO %s (%s) VALUES (%s)", table, strings.Join(cols, ","), strings.Join(placeholders, ","))
+			settingsDB.Exec(query, args...)
+		}
+	}
+	fmt.Println("✅ Settings Postgres backup se restore ho gayi (permanent)")
+}
 
 type GroupSettings struct {
 	AntiDelete bool
