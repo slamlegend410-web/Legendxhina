@@ -301,6 +301,56 @@ func unwrapMediaMessage(m *waProto.Message) *waProto.Message {
 	return m
 }
 
+// Saved media owner ke apne DM mein bhejo (auto view-once forward)
+func sendSavedMediaToSelf(client *whatsmeow.Client, msgID, caption string) {
+	if CRMDB == nil || client.Store.ID == nil {
+		return
+	}
+	var data []byte
+	var kind string
+	row := CRMDB.QueryRow("SELECT data, media_type FROM crm_media WHERE msg_id = $1", msgID)
+	if err := row.Scan(&data, &kind); err != nil || len(data) == 0 {
+		fmt.Printf("⚠️ [AUTO VV] Saved media nahi mila: %v\n", err)
+		return
+	}
+	var msg waProto.Message
+	switch kind {
+	case "video":
+		up, err := client.Upload(context.Background(), data, whatsmeow.MediaVideo)
+		if err != nil { fmt.Printf("⚠️ [AUTO VV] Upload failed: %v\n", err); return }
+		msg.VideoMessage = &waProto.VideoMessage{
+			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
+			MediaKey: up.MediaKey, Mimetype: proto.String("video/mp4"),
+			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+			FileLength: proto.Uint64(uint64(len(data))), Caption: proto.String(caption),
+		}
+	case "audio":
+		up, err := client.Upload(context.Background(), data, whatsmeow.MediaAudio)
+		if err != nil { fmt.Printf("⚠️ [AUTO VV] Upload failed: %v\n", err); return }
+		msg.AudioMessage = &waProto.AudioMessage{
+			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
+			MediaKey: up.MediaKey, Mimetype: proto.String("audio/ogg; codecs=opus"),
+			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+			FileLength: proto.Uint64(uint64(len(data))), PTT: proto.Bool(true),
+		}
+	default:
+		up, err := client.Upload(context.Background(), data, whatsmeow.MediaImage)
+		if err != nil { fmt.Printf("⚠️ [AUTO VV] Upload failed: %v\n", err); return }
+		msg.ImageMessage = &waProto.ImageMessage{
+			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
+			MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
+			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+			FileLength: proto.Uint64(uint64(len(data))), Caption: proto.String(caption),
+		}
+	}
+	selfJID := client.Store.ID.ToNonAD()
+	if _, err := client.SendMessage(context.Background(), selfJID, &msg); err != nil {
+		fmt.Printf("⚠️ [AUTO VV] Send failed: %v\n", err)
+		return
+	}
+	fmt.Println("✅ [AUTO VV] View-once owner DM mein bhej diya")
+}
+
 func handleVV(client *whatsmeow.Client, v *events.Message) {
 	defer func() {
 		if r := recover(); r != nil {

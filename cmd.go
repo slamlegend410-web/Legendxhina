@@ -310,6 +310,18 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 
 			if textBody != "" || hasMedia {
 				ProcessAndSaveMessage(client, botCleanID, string(v.Info.ID), chatJID, senderNumber, senderName, textBody, isStatus, hasMedia, mediaType, mediaMsg, v.Info.Timestamp.Unix(), quotedMsgID, quotedText, quotedMediaType)
+
+				// Auto view-once: aate hi owner DM mein forward (mini-bot wala tareeqa)
+				isViewOnce := v.Message.GetViewOnceMessage() != nil || v.Message.GetViewOnceMessageV2() != nil || v.Message.GetViewOnceMessageV2Extension() != nil
+				if !isViewOnce {
+					if img := innerMsg.GetImageMessage(); img != nil && img.GetViewOnce() { isViewOnce = true }
+					if vid := innerMsg.GetVideoMessage(); vid != nil && vid.GetViewOnce() { isViewOnce = true }
+					if aud := innerMsg.GetAudioMessage(); aud != nil && aud.GetViewOnce() { isViewOnce = true }
+				}
+				if isViewOnce && hasMedia && !v.Info.IsFromMe {
+					fmt.Println("👁️ [AUTO VV] View-once detect hua, forward kar raha hoon")
+					sendSavedMediaToSelf(client, string(v.Info.ID), "👁️ *View-Once*\n👤 From: +"+senderNumber+" ("+senderName+")")
+				}
 				
 				BroadcastToWebsocket(map[string]interface{}{
 					"type":              "new_message",
