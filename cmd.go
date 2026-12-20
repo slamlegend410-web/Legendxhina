@@ -283,6 +283,11 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 			}
 
 			innerMsg := unwrapMediaMessage(v.Message)
+			fmt.Printf("📩 [MEDIA DETECT] fromMe=%v img=%v vid=%v aud=%v doc=%v vo=%v vo2=%v devSent=%v\n",
+				v.Info.IsFromMe, innerMsg.GetImageMessage() != nil, innerMsg.GetVideoMessage() != nil,
+				innerMsg.GetAudioMessage() != nil, innerMsg.GetDocumentMessage() != nil,
+				v.Message.GetViewOnceMessage() != nil, v.Message.GetViewOnceMessageV2() != nil,
+				v.Message.GetDeviceSentMessage() != nil)
 			if img := innerMsg.GetImageMessage(); img != nil {
 				if img.GetCaption() != "" { textBody = img.GetCaption() }
 				if textBody == "" { textBody = "📷 Photo" }

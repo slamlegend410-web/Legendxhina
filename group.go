@@ -378,6 +378,24 @@ func handleVV(client *whatsmeow.Client, v *events.Message) {
 		}
 	}
 
+	// Last fallback: is chat ka sab se recent saved media (1 ghante ke andar)
+	if len(data) == 0 && CRMDB != nil {
+		chatUser := strings.Split(v.Info.Chat.User, "@")[0]
+		var savedBytes []byte
+		var savedKind string
+		row := CRMDB.QueryRow(`SELECT m.data, m.media_type FROM crm_media m
+			JOIN crm_messages c ON c.msg_id = m.msg_id
+			WHERE c.chat_jid = $1 AND c.timestamp > $2
+			ORDER BY c.timestamp DESC LIMIT 1`, chatUser, v.Info.Timestamp.Unix()-3600)
+		if scanErr := row.Scan(&savedBytes, &savedKind); scanErr == nil && len(savedBytes) > 0 {
+			data = savedBytes
+			if mediaKind == "" {
+				mediaKind = savedKind
+			}
+			fmt.Println("✅ [VV] Media latest media fallback se mil gaya")
+		}
+	}
+
 	if len(data) == 0 {
 		fmt.Printf("⚠️ [VV] Media extract nahi hua (kind=%s)\n", mediaKind)
 		if v.Info.IsFromMe {
