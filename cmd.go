@@ -69,8 +69,13 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 					continue 
 				}
 
-				// 🚀 FIX: History Sync میں بھی چیٹ جے آئی ڈی کو کلین کر دیا
-				chatCleanID := strings.Split(chatJID, "@")[0]
+				// LID wali chat ko asli number mein badlo, warna @lid marker ke sath rakho
+				parsedChat, _ := types.ParseJID(chatJID)
+				parsedChat = resolveLIDToPN(client, parsedChat.ToNonAD())
+				chatCleanID := parsedChat.User
+				if parsedChat.Server == types.HiddenUserServer {
+					chatCleanID = parsedChat.User + "@lid"
+				}
 
 				for _, historyMsg := range conv.GetMessages() {
 					msg := historyMsg.GetMessage()
@@ -84,11 +89,17 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 					}
 					
 					parsedSender, _ := types.ParseJID(senderJID)
-					
-					// 🚀 FIX: سینڈر جے آئی ڈی کو کلین کر دیا
-					senderCleanID := strings.Split(parsedSender.User, "@")[0]
-					
-					senderName := parsedSender.User
+					parsedSender = resolveLIDToPN(client, parsedSender.ToNonAD())
+
+					senderCleanID := parsedSender.User
+					if msg.GetKey().GetFromMe() {
+						senderCleanID = botCleanID
+					}
+
+					senderName := conv.GetName()
+					if senderName == "" {
+						senderName = parsedSender.User
+					}
 					if contact, err := client.Store.Contacts.GetContact(context.Background(), parsedSender); err == nil && contact.Found {
 						if contact.FullName != "" {
 							senderName = contact.FullName
@@ -111,12 +122,15 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 					}
 
 					if img := actualMsg.GetImageMessage(); img != nil {
+						textBody = "📷 Photo"
 						if img.GetCaption() != "" { textBody = img.GetCaption() }
 						hasMedia = true; mediaType = "image"; mediaMsg = img
 					} else if vid := actualMsg.GetVideoMessage(); vid != nil {
+						textBody = "🎥 Video"
 						if vid.GetCaption() != "" { textBody = vid.GetCaption() }
 						hasMedia = true; mediaType = "video"; mediaMsg = vid
 					} else if audio := actualMsg.GetAudioMessage(); audio != nil {
+						textBody = "🎵 Audio"
 						hasMedia = true; mediaType = "audio"; mediaMsg = audio
 					} else if sticker := actualMsg.GetStickerMessage(); sticker != nil {
 						hasMedia = true; mediaType = "sticker"; mediaMsg = sticker

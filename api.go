@@ -22,6 +22,43 @@ import (
 // ==========================================
 // 🛠️ SMART JID PARSER (یہ کلین نمبر کو واٹس ایپ کے قابل بنائے گا)
 // ==========================================
+// WhatsApp ab kuch chats ko hidden ID (LID) se bhejta hai, asli number nahi dikhata.
+// Ye helper LID ko asli phone number mein badalta hai agar mapping mojood ho.
+func resolveLIDToPN(client *whatsmeow.Client, jid types.JID) types.JID {
+	if client == nil || jid.Server != types.HiddenUserServer {
+		return jid
+	}
+	if client.Store != nil && client.Store.LIDs != nil {
+		if pn, err := client.Store.LIDs.GetPNForLID(context.Background(), jid); err == nil && !pn.IsEmpty() {
+			return pn.ToNonAD()
+		}
+	}
+	return jid
+}
+
+func looksLikeLID(num string) bool {
+	if len(num) < 14 {
+		return false
+	}
+	for _, c := range num {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// Panel se aane wali chat ID ko sahi WhatsApp JID mein badlo:
+// bare LID number ho to pehle asli number dhoondo, warna @lid par bhejo.
+func resolveChatJID(client *whatsmeow.Client, chatJID string) types.JID {
+	clean := strings.Split(strings.Split(chatJID, "@")[0], ":")[0]
+	if !strings.Contains(chatJID, "@") && looksLikeLID(clean) {
+		lidJID := types.JID{User: clean, Server: types.HiddenUserServer}
+		return resolveLIDToPN(client, lidJID)
+	}
+	return resolveLIDToPN(client, parseSmartJID(chatJID))
+}
+
 func parseSmartJID(jidStr string) types.JID {
 	if jidStr == "" {
 		return types.EmptyJID
@@ -84,10 +121,44 @@ func GetChatsAPI(w http.ResponseWriter, r *http.Request) {
 			name = pushName.String
 		}
 
+		// LID wali purani chat ko asli number par le aao (display + merge)
+		phoneNumber := ""
+		if looksLikeLID(chatJid) && botClient != nil {
+			lidJID := types.JID{User: chatJid, Server: types.HiddenUserServer}
+			if pn := resolveLIDToPN(botClient, lidJID); pn.Server != types.HiddenUserServer {
+				phoneNumber = pn.User
+				// DB mein bhi LID chat ko asli number wali chat mein merge kar do
+				CRMDB.Exec("UPDATE crm_messages SET chat_jid = $1 WHERE bot_jid = $2 AND chat_jid = $3", phoneNumber, botJid, chatJid)
+				CRMDB.Exec("DELETE FROM crm_chats WHERE bot_jid = $1 AND chat_jid = $2", botJid, chatJid)
+				CRMDB.Exec("INSERT INTO crm_chats (bot_jid, chat_jid, last_message, updated_at) VALUES ($1, $2, $3, $4) ON CONFLICT (bot_jid, chat_jid) DO UPDATE SET last_message = EXCLUDED.last_message, updated_at = EXCLUDED.updated_at", botJid, phoneNumber, lastMsg, updatedAt)
+				chatJid = phoneNumber
+				if name == lidJID.User {
+					name = phoneNumber
+				}
+			}
+		}
+		// Naam ab bhi number hai to contacts se naam dhoondo
+		if botClient != nil && (name == chatJid || looksLikeLID(name)) {
+			for _, candidate := range []types.JID{
+				{User: chatJid, Server: types.DefaultUserServer},
+				{User: chatJid, Server: types.HiddenUserServer},
+			} {
+				if contact, err := botClient.Store.Contacts.GetContact(context.Background(), candidate); err == nil && contact.Found {
+					if contact.FullName != "" {
+						name = contact.FullName
+						break
+					} else if contact.PushName != "" {
+						name = contact.PushName
+						break
+					}
+				}
+			}
+		}
+
 		// 🖼️ Profile Picture Fetch Logic
 		dpUrl := ""
 		if botClient != nil {
-			targetJid := parseSmartJID(chatJid) // 🚀 Smart Parser استعمال کیا
+			targetJid := resolveChatJID(botClient, chatJid)
 			
 			picInfo, err := botClient.GetProfilePictureInfo(context.Background(), targetJid, &whatsmeow.GetProfilePictureParams{
 				Preview: true,
@@ -102,7 +173,8 @@ func GetChatsAPI(w http.ResponseWriter, r *http.Request) {
 			"push_name":    name,
 			"last_message": lastMsg,
 			"updated_at":   updatedAt,
-			"dp_url":       dpUrl, 
+			"dp_url":       dpUrl,
+			"phone_number": phoneNumber,
 		})
 	}
 
@@ -184,7 +256,7 @@ func SendMessageAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 🚀 Smart Parser استعمال کیا تاکہ کلین نمبر واٹس ایپ سرور تک جا سکے
-	targetJID := parseSmartJID(req.ChatJID)
+	targetJID := resolveChatJID(client, req.ChatJID)
 
 	// میسج بلڈ کریں
 	msgToSend := &waE2E.Message{
@@ -476,7 +548,7 @@ func DeleteMessageAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	chatJID := parseSmartJID(req.ChatJID) // 🚀 Smart Parser
+	chatJID := resolveChatJID(client, req.ChatJID)
 	
 	if req.Everyone {
 		revokeMsg := client.BuildRevoke(chatJID, types.EmptyJID, req.MsgID)
@@ -549,7 +621,7 @@ func SendReactionAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	chatJID := parseSmartJID(req.ChatJID) // 🚀 Smart Parser
+	chatJID := resolveChatJID(client, req.ChatJID)
 	
 	msg := client.BuildReaction(chatJID, types.EmptyJID, req.MsgID, req.Emoji)
 	_, err := client.SendMessage(context.Background(), chatJID, msg)
@@ -583,7 +655,7 @@ func BlockUserAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userJID := parseSmartJID(req.UserJID) // 🚀 Smart Parser
+	userJID := resolveChatJID(client, req.UserJID)
 	
 	var err error
 	if req.Block {
@@ -635,7 +707,7 @@ func SendMediaAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	chatJID := parseSmartJID(chatJIDStr) // 🚀 Smart Parser
+	chatJID := resolveChatJID(client, chatJIDStr)
 
 	// 🔥 VIP JUGAAD: بالکل .toptt کمانڈ والی FFmpeg کنورژن لاجک!
 	// 🔥 VIP JUGAAD: بالکل .toptt کمانڈ والی FFmpeg کنورژن لاجک!

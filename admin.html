@@ -724,7 +724,8 @@
       return;
     }
     $('chatList').innerHTML = list.map(c => {
-      const name = c.push_name && cleanNum(c.push_name) !== cleanNum(c.chat_jid) ? c.push_name : cleanNum(c.chat_jid);
+      const name = c.push_name && cleanNum(c.push_name) !== cleanNum(c.chat_jid) && !/^\d{14,}$/.test(cleanNum(c.push_name))
+        ? c.push_name : (c.phone_number || cleanNum(c.chat_jid));
       const active = currentChat && cleanNum(currentChat.jid) === cleanNum(c.chat_jid) ? ' active' : '';
       return '<div class="chat-item' + active + '" data-jid="' + escapeHtml(c.chat_jid) + '">' +
         avatarHTML(name, c.dp_url) +
@@ -800,7 +801,7 @@
       const status = m.is_status ? '<div class="sender">📸 Status</div>' : '';
       return '<div class="msg ' + (me ? 'me' : 'them') + '" data-msg="' + escapeHtml(m.msg_id) + '">' +
         status + sender + quoted + mediaHTML(m) +
-        '<span>' + escapeHtml(m.text || '') + '</span>' +
+        '<span>' + escapeHtml(m.text || (m.media_type ? '📎 ' + m.media_type : '')) + '</span>' +
         '<div class="mtime">' + fmtTime(m.timestamp) + (me ? ' ✓✓' : '') + '</div>' +
         '<div class="msg-actions">' +
           '<button type="button" data-act="reply">↩ Reply</button>' +
