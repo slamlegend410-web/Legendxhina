@@ -927,6 +927,18 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 				var it item
 				it.Kind = "channel"
 				if rows.Scan(&it.JID, &it.Name, &it.Members) == nil && !seen[it.JID] {
+					if it.Name == "" || it.Name == "Channel" || strings.Trim(it.Name, "0123456789") == "" {
+						if jid, jerr := types.ParseJID(it.JID); jerr == nil {
+							if meta, merr := client.GetNewsletterInfo(context.Background(), jid); merr == nil && meta != nil && meta.ThreadMeta.Name.Text != "" {
+								it.Name = meta.ThreadMeta.Name.Text
+								it.Members = meta.ThreadMeta.SubscriberCount
+								CRMDB.Exec("UPDATE panel_channels SET name=$1, members=$2 WHERE jid=$3", it.Name, it.Members, it.JID)
+							}
+						}
+					}
+					if it.Name == "" || strings.Trim(it.Name, "0123456789") == "" {
+						it.Name = "📢 Channel"
+					}
 					channels = append(channels, it)
 				}
 			}

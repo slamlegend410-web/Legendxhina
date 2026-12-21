@@ -711,7 +711,8 @@
 
   /* ---------- Chats panel ---------- */
   let currentBot = '';
-  let currentChat = null; // {jid, name, dp}
+  let currentChat = null;
+  let listMode = 'chats'; // {jid, name, dp}
   let allChats = [];
   let replyTo = null; // {msg_id, sender_jid, text}
   let chatPollTimer = null;
@@ -771,7 +772,7 @@
     await loadChats();
   }
 
-  async function loadChats() {
+  async function loadChats() { listMode = 'chats';
     if (!currentBot) return;
     try {
       const res = await fetch('/api/chats?bot_jid=' + encodeURIComponent(currentBot), {headers: authHeaders()});
@@ -938,7 +939,7 @@
     $('sendBtn').disabled = false;
     if (ok) {
       $('msgInput').value = ''; replyTo = null; updateReplyBar();
-      setTimeout(() => { loadMessages(true); loadChats(); }, 600);
+      setTimeout(() => { loadMessages(true); if (listMode === 'chats') loadChats(); }, 600);
     }
   });
 
@@ -964,7 +965,7 @@
       if (!res.ok) throw new Error(await res.text());
       toast('Media bhej diya ✅');
       replyTo = null; updateReplyBar();
-      setTimeout(() => { loadMessages(true); loadChats(); }, 800);
+      setTimeout(() => { loadMessages(true); if (listMode === 'chats') loadChats(); }, 800);
     } catch (err) { toast('Media error: ' + err.message, true); }
   });
 
@@ -994,7 +995,7 @@
           const res = await fetch('/api/send_media', {method: 'POST', headers: {'X-Admin-Key': adminKey}, body: fd});
           if (!res.ok) throw new Error(await res.text());
           toast('Voice note bhej diya 🎤✅');
-          setTimeout(() => { loadMessages(true); loadChats(); }, 800);
+          setTimeout(() => { loadMessages(true); if (listMode === 'chats') loadChats(); }, 800);
         } catch (err) { toast('Voice error: ' + err.message, true); }
       };
       mediaRecorder.start();
@@ -1004,7 +1005,7 @@
   });
 
   // 👥 Groups / 📢 Channels list
-  async function loadGroupsChannels(kind) {
+  async function loadGroupsChannels(kind) { listMode = kind;
     if (!currentBot) { toast('Pehle bot number select karo', true); return; }
     $('chatList').innerHTML = '<div class="empty">Load ho raha hai…</div>';
     try {
@@ -1145,7 +1146,7 @@
     chatPollTimer = setInterval(() => {
       if (!adminKey || $('dashboardView').classList.contains('hidden')) return;
       refreshActiveBots();
-      if (currentBot) loadChats();
+      if (currentBot && listMode === 'chats') loadChats();
       if (currentBot && currentChat) loadMessages(false);
     }, 8000);
   }
