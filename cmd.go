@@ -440,6 +440,15 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		body = v.Message.GetImageMessage().GetCaption()
 	} else if v.Message.GetVideoMessage() != nil {
 		body = v.Message.GetVideoMessage().GetCaption()
+	} else if ir := v.Message.GetInteractiveResponseMessage(); ir != nil {
+		if nf := ir.GetNativeFlowResponseMessage(); nf != nil {
+			var params struct {
+				ID string `json:"id"`
+			}
+			if json.Unmarshal([]byte(nf.GetParamsJSON()), &params) == nil && params.ID != "" {
+				body = params.ID
+			}
+		}
 	}
 	
 	// 🔥 1. اصل میسج (جس میں کیپیٹل لیٹرز محفوظ ہیں)
@@ -906,6 +915,30 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	}
 }
 
+
+// Menu ke sath tap walay buttons (website jaisa feel)
+func sendMenuButtons(client *whatsmeow.Client, v *events.Message, prefix string) {
+	if prefix == "" {
+		prefix = "."
+	}
+	interactiveMsg := &waE2E.InteractiveMessage{
+		Body:   &waE2E.InteractiveMessage_Body{Text: proto.String("👑 *LEGEND x HINA*\nNeeche button tap karo 👇")},
+		Footer: &waE2E.InteractiveMessage_Footer{Text: proto.String("Powered by MA LEGEND")},
+		InteractiveMessage: &waE2E.InteractiveMessage_NativeFlowMessage_{
+			NativeFlowMessage: &waE2E.InteractiveMessage_NativeFlowMessage{
+				Buttons: []*waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{
+					{Name: proto.String("cta_url"), ButtonParamsJSON: proto.String(`{"display_text":"📢 Channel Join Karo","url":"https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x"}`)},
+					{Name: proto.String("quick_reply"), ButtonParamsJSON: proto.String(`{"display_text":"🟢 Alive","id":"` + prefix + `alive"}`)},
+					{Name: proto.String("quick_reply"), ButtonParamsJSON: proto.String(`{"display_text":"😂 Joke","id":"` + prefix + `joke"}`)},
+					{Name: proto.String("quick_reply"), ButtonParamsJSON: proto.String(`{"display_text":"🤲 Dua","id":"` + prefix + `dua"}`)},
+				},
+			},
+		},
+	}
+	msg := &waE2E.Message{ViewOnceMessage: &waE2E.FutureProofMessage{Message: &waE2E.Message{InteractiveMessage: interactiveMsg}}}
+	client.SendMessage(context.Background(), v.Info.Chat, msg)
+}
+
 func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSettings) {
 	// اپ ٹائم حاصل کریں
 	uptimeStr := getUptimeString(settings.UptimeStart)
@@ -922,15 +955,6 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
   ⚡ 𝗣𝗿𝗲𝗳𝗶𝘅  »  [ %[3]s ]
   🟢 𝗦𝘁𝗮𝘁𝘂𝘀 »  ONLINE
 ━━━━━━━━━━━━━━━━━━━
-   👑 𝗟𝗘𝗚𝗘𝗡𝗗 𝘅 𝗛𝗜𝗡𝗔 👑
-      ✨ 𝗢𝗙𝗙𝗜𝗖𝗜𝗔𝗟 𝗕𝗢𝗧 ✨
-♛━━━━━━━━━━━━━━━━━━━━♛
-◆ 👤 𝗢𝘄𝗻𝗲𝗿   : MA LEGEND
-◆ ⚙️ 𝗠𝗼𝗱𝗲    : %[1]s
-◆ ⏱️ 𝗨𝗽𝘁𝗶𝗺𝗲  : %[2]s
-◆ ⚡ 𝗣𝗿𝗲𝗳𝗶𝘅   : [ %[3]s ]
-◆ 🔋 𝗦𝘁𝗮𝘁𝘂𝘀  : 🟢 ONLINE
-♛━━━━━━━━━━━━━━━━━━━━♛
 
 ⚜️ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥*
    ✦ *%[3]splay* [name] — Song
@@ -992,6 +1016,13 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
    ✦ *%[3]swallpaper* / *%[3]smeme*
    ✦ *%[3]spassgen* / *%[3]sqr* / *%[3]sshorturl*
    ✦ *%[3]swarn* / *%[3]sgroupinfo* / *%[3]sgrouplink*
+   ✦ *%[3]slyrics* [song] — Lyrics
+   ✦ *%[3]snamaz* [city] — Prayer Time
+   ✦ *%[3]squran* / *%[3]shadith* — Daily Ayat/Hadith
+   ✦ *%[3]sgithub* [user] — GitHub Profile
+   ✦ *%[3]sip* [ip] — IP Info
+   ✦ *%[3]spoll* — Group Poll
+   ✦ *%[3]sfollow* — Channel Join Link
 
 
 ⚜️ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡*
@@ -1043,6 +1074,8 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 					Caption:    proto.String(menu),
 				},
 			})
+			// Poster ke foran baad tap walay buttons (website jaisa feel)
+			sendMenuButtons(client, v, settings.Prefix)
 			return
 		}
 	}
@@ -1060,6 +1093,8 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 			},
 		},
 	})
+	// Text menu ke baad bhi tap walay buttons
+	sendMenuButtons(client, v, settings.Prefix)
 }
 
 func react(client *whatsmeow.Client, v *events.Message, emoji string) {
