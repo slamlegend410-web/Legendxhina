@@ -297,6 +297,7 @@
               <div class="chat-name" id="convName">Koi chat select karo</div>
               <div class="chat-last" id="convSub">Left side se chat kholo</div>
             </div>
+            <button class="btn" id="membersBtn" type="button" title="Group members / admin">👥</button>
             <button class="btn" id="blockBtn" type="button">🚫 Block</button>
             <button class="btn btn-danger" id="deleteChatBtn" type="button">🗑️</button>
           </div>
@@ -383,6 +384,20 @@
   </main>
 </section>
 
+
+<div id="membersModal" class="hidden" style="position:fixed;inset:0;background:rgba(11,20,26,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;color:#111b21;border-radius:14px;width:100%;max-width:480px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden">
+    <div style="background:#008069;color:#fff;padding:15px 18px;display:flex;justify-content:space-between;align-items:center">
+      <b id="membersTitle">👥 Group Members</b>
+      <button id="membersClose" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid #e9edef">
+      <input id="addMemberInput" type="text" placeholder="Number likho 92300… add karne ke liye" style="flex:1;padding:10px 12px;border:1px solid #e9edef;border-radius:8px;outline:none">
+      <button id="addMemberBtn" class="btn-small" type="button">+ Add</button>
+    </div>
+    <div id="membersList" style="overflow-y:auto;padding:6px 0"></div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -1019,6 +1034,61 @@
   $('emojiBar').addEventListener('click', e => {
     const t = e.target.textContent.trim();
     if (t && t.length <= 4) { $('msgInput').value += t; $('msgInput').focus(); }
+  });
+
+
+  // 👥 Group members: admin banao / dismiss / remove
+  async function memberAction(memberJid, action, label) {
+    if (!confirm(label + ' karna hai?')) return;
+    try {
+      const res = await fetch('/api/group_member_action', {method:'POST',
+        headers:{'Content-Type':'application/json','X-Admin-Key':adminKey},
+        body: JSON.stringify({bot_jid: currentBot, group_jid: currentChat.jid, member_jid: memberJid, action: action})});
+      if (!res.ok) throw new Error(await res.text());
+      toast(label + ' ho gaya ✅');
+      loadMembers();
+    } catch (err) { toast('Error: ' + err.message, true); }
+  }
+  async function loadMembers() {
+    $('membersList').innerHTML = '<div class="empty">Load ho raha hai…</div>';
+    try {
+      const res = await fetch('/api/group_members?bot_jid=' + encodeURIComponent(currentBot) +
+        '&group_jid=' + encodeURIComponent(currentChat.jid), {headers:{'X-Admin-Key':adminKey}});
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      $('membersTitle').textContent = '👥 ' + (data.name || 'Group') + ' — ' + data.members.length + ' members';
+      $('membersList').innerHTML = data.members.map(m =>
+        '<div class="chat-item" style="cursor:default"><div class="avatar">👤</div>' +
+        '<div class="chat-meta"><div class="chat-name">' + escapeHtml(m.name || ('+' + m.number)) +
+        (m.is_super ? ' <span style="color:#00a884;font-size:12px">Group Admin 👑</span>' : m.is_admin ? ' <span style="color:#00a884;font-size:12px">Group Admin</span>' : '') + '</div>' +
+        '<div class="chat-last">+' + escapeHtml(m.number) + '</div></div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">' +
+        (m.is_admin
+          ? '<button class="btn-small" data-act="demote" data-jid="' + escapeHtml(m.jid) + '">Dismiss</button>'
+          : '<button class="btn-small" data-act="promote" data-jid="' + escapeHtml(m.jid) + '">Admin Banao</button>') +
+        '<button class="btn-small" style="background:#ea0038" data-act="remove" data-jid="' + escapeHtml(m.jid) + '">Remove</button>' +
+        '</div></div>').join('');
+      document.querySelectorAll('#membersList [data-act]').forEach(b => {
+        b.addEventListener('click', () => memberAction(b.dataset.jid, b.dataset.act,
+          b.dataset.act === 'promote' ? 'Admin banana' : b.dataset.act === 'demote' ? 'Dismiss' : 'Remove'));
+      });
+    } catch (err) {
+      $('membersList').innerHTML = '<div class="empty">Load nahi hua: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
+  $('membersBtn').addEventListener('click', () => {
+    if (!currentChat || !String(currentChat.jid).includes('@g.us')) {
+      toast('Pehle Groups tab se koi group kholo', true); return;
+    }
+    $('membersModal').classList.remove('hidden');
+    loadMembers();
+  });
+  $('membersClose').addEventListener('click', () => $('membersModal').classList.add('hidden'));
+  $('addMemberBtn').addEventListener('click', async () => {
+    const num = $('addMemberInput').value.replace(/[^0-9]/g, '');
+    if (!num) { toast('Number likho', true); return; }
+    $('addMemberInput').value = '';
+    await memberAction(num, 'add', 'Add');
   });
 
   $('blockBtn').addEventListener('click', async () => {

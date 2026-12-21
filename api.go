@@ -899,3 +899,106 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{"groups": groups, "channels": channels})
 }
+
+
+// Group members list + promote/demote/remove/add (panel)
+func GroupMembersAPI(w http.ResponseWriter, r *http.Request) {
+	botJID := r.URL.Query().Get("bot_jid")
+	groupJIDStr := r.URL.Query().Get("group_jid")
+	clientsMutex.RLock()
+	client, exists := activeClients[botJID]
+	clientsMutex.RUnlock()
+	if !exists || client == nil {
+		http.Error(w, "Bot session not found", http.StatusNotFound)
+		return
+	}
+	gjid, err := types.ParseJID(groupJIDStr)
+	if err != nil {
+		http.Error(w, "Group JID ghalat hai", http.StatusBadRequest)
+		return
+	}
+	info, err := client.GetGroupInfo(context.Background(), gjid)
+	if err != nil {
+		http.Error(w, "Group info nahi mila: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	type member struct {
+		JID     string `json:"jid"`
+		Number  string `json:"number"`
+		Name    string `json:"name"`
+		IsAdmin bool   `json:"is_admin"`
+		IsSuper bool   `json:"is_super"`
+	}
+	members := []member{}
+	for _, pt := range info.Participants {
+		pn := resolveLIDToPN(client, pt.JID)
+		name := pt.DisplayName
+		if name == "" && client.Store != nil && client.Store.Contacts != nil {
+			if c, cerr := client.Store.Contacts.GetContact(context.Background(), pn); cerr == nil && c.Found {
+				name = c.PushName
+				if c.FullName != "" {
+					name = c.FullName
+				}
+			}
+		}
+		members = append(members, member{JID: pt.JID.String(), Number: pn.User, Name: name, IsAdmin: pt.IsAdmin, IsSuper: pt.IsSuperAdmin})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"name": info.Name, "members": members})
+}
+
+func GroupMemberActionAPI(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		BotJID    string `json:"bot_jid"`
+		GroupJID  string `json:"group_jid"`
+		MemberJID string `json:"member_jid"`
+		Action    string `json:"action"`
+	}
+	if json.NewDecoder(r.Body).Decode(&req) != nil {
+		http.Error(w, "Bad request", http.StatusBadRequest)
+		return
+	}
+	clientsMutex.RLock()
+	client, exists := activeClients[req.BotJID]
+	clientsMutex.RUnlock()
+	if !exists || client == nil {
+		http.Error(w, "Bot session not found", http.StatusNotFound)
+		return
+	}
+	gjid, err := types.ParseJID(req.GroupJID)
+	if err != nil {
+		http.Error(w, "Group JID ghalat hai", http.StatusBadRequest)
+		return
+	}
+	var mjid types.JID
+	if strings.Contains(req.MemberJID, "@") {
+		mjid, err = types.ParseJID(req.MemberJID)
+		if err != nil {
+			http.Error(w, "Member JID ghalat hai", http.StatusBadRequest)
+			return
+		}
+	} else {
+		num := strings.TrimPrefix(strings.TrimSpace(req.MemberJID), "+")
+		mjid = types.NewJID(num, types.DefaultUserServer)
+	}
+	var action whatsmeow.ParticipantChange
+	switch req.Action {
+	case "promote":
+		action = whatsmeow.ParticipantChangePromote
+	case "demote":
+		action = whatsmeow.ParticipantChangeDemote
+	case "remove":
+		action = whatsmeow.ParticipantChangeRemove
+	case "add":
+		action = whatsmeow.ParticipantChangeAdd
+	default:
+		http.Error(w, "Action ghalat hai", http.StatusBadRequest)
+		return
+	}
+	if _, err := client.UpdateGroupParticipants(context.Background(), gjid, []types.JID{mjid}, action); err != nil {
+		http.Error(w, "Action nahi hua: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]bool{"ok": true})
+}
