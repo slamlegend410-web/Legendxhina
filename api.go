@@ -40,21 +40,33 @@ func withWebInfo(fn func()) {
 func fetchNewsletterInfo(client *whatsmeow.Client, jid types.JID) (*types.NewsletterMetadata, error) {
 	var meta *types.NewsletterMetadata
 	var err error
-	withWebInfo(func() { meta, err = fetchNewsletterInfo(client, jid) })
+	withWebInfo(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		meta, err = client.GetNewsletterInfo(ctx, jid)
+	})
 	return meta, err
 }
 
 func fetchNewsletterInfoInvite(client *whatsmeow.Client, code string) (*types.NewsletterMetadata, error) {
 	var meta *types.NewsletterMetadata
 	var err error
-	withWebInfo(func() { meta, err = fetchNewsletterInfoInvite(client, code) })
+	withWebInfo(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		meta, err = client.GetNewsletterInfoWithInvite(ctx, code)
+	})
 	return meta, err
 }
 
 func fetchSubscribedNewsletters(client *whatsmeow.Client) ([]*types.NewsletterMetadata, error) {
 	var list []*types.NewsletterMetadata
 	var err error
-	withWebInfo(func() { list, err = fetchSubscribedNewsletters(client) })
+	withWebInfo(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		list, err = client.GetSubscribedNewsletters(ctx)
+	})
 	return list, err
 }
 
@@ -922,7 +934,10 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 		Kind    string `json:"kind"`
 	}
 	groups := []item{}
-	if gs, err := client.GetJoinedGroups(context.Background()); err == nil {
+	gctx, gcancel := context.WithTimeout(context.Background(), 10*time.Second)
+	gs, gerr := client.GetJoinedGroups(gctx)
+	gcancel()
+	if gerr == nil {
 		for _, g := range gs {
 			name := g.Name
 			if name == "" {
@@ -972,7 +987,7 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 				var it item
 				it.Kind = "channel"
 				if rows.Scan(&it.JID, &it.Name, &it.Members) == nil && !seen[it.JID] {
-					if it.Name == "" || it.Name == "Channel" || strings.Trim(it.Name, "0123456789") == "" {
+					if len(channels) < 5 && (it.Name == "" || it.Name == "Channel" || strings.Trim(it.Name, "0123456789") == "") {
 						if jid, jerr := types.ParseJID(it.JID); jerr == nil {
 							meta, merr := fetchNewsletterInfo(client, jid)
 							fmt.Printf("📢 [CHANNEL INFO] %s name=%q err=%v\n", it.JID, func() string { if meta != nil { return meta.ThreadMeta.Name.Text }; return "" }(), merr)
