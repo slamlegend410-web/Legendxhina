@@ -1112,10 +1112,10 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 					MediaKey: up.MediaKey, Mimetype: proto.String("video/mp4"),
 					FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
 					FileLength:  proto.Uint64(uint64(len(vidData))),
-					Seconds:     proto.Uint32(6),
+					Seconds:     proto.Uint32(8),
 					Width:       proto.Uint32(720),
 					Height:      proto.Uint32(900),
-					GifPlayback: proto.Bool(true),
+					GifPlayback: proto.Bool(false),
 					Caption:     proto.String(menu),
 				},
 			})
