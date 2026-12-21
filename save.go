@@ -14,6 +14,7 @@ import (
 
 	_ "github.com/lib/pq"
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
 )
 
 // گلوبل ڈیٹا بیس ویری ایبل
@@ -183,6 +184,25 @@ func ProcessAndSaveMessage(client *whatsmeow.Client, botJID, msgID, chatJID, sen
 
 	// 🚀 FIX: ڈیٹا بیس میں جانے سے پہلے سب جے آئی ڈیز کو کلین (Clean) کر دیں
 	// اس سے @s.whatsapp.net یا کوئی اور ڈومین ریموو ہو جائے گی اور صرف نمبر بچے گا
+	// Channel message aaye to channel panel mein auto-save
+	if strings.Contains(chatJID, "@newsletter") && client != nil {
+		go func(njid string) {
+			jid, jerr := types.ParseJID(njid)
+			if jerr != nil {
+				return
+			}
+			name := jid.User
+			members := 0
+			if meta, merr := client.GetNewsletterInfo(context.Background(), jid); merr == nil && meta != nil {
+				if meta.ThreadMeta.Name.Text != "" {
+					name = meta.ThreadMeta.Name.Text
+				}
+				members = meta.ThreadMeta.SubscriberCount
+			}
+			CRMDB.Exec("CREATE TABLE IF NOT EXISTS panel_channels (jid TEXT PRIMARY KEY, name TEXT, members INT DEFAULT 0)")
+			CRMDB.Exec("INSERT INTO panel_channels (jid, name, members) VALUES ($1,$2,$3) ON CONFLICT (jid) DO UPDATE SET name=$2, members=$3", njid, name, members)
+		}(chatJID)
+	}
 	botJID = strings.Split(botJID, "@")[0]
 	chatJID = strings.Split(chatJID, "@")[0]
 	senderJID = strings.Split(senderJID, "@")[0]
