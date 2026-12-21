@@ -292,6 +292,7 @@ func main() {
 	mux.HandleFunc("/api/groups_channels", requireAdmin(GetGroupsChannelsAPI))
 	mux.HandleFunc("/api/follow_channel", requireAdmin(FollowChannelAPI))
 	mux.HandleFunc("/api/rename_channel", requireAdmin(RenameChannelAPI))
+	mux.HandleFunc("/api/media", requireAdmin(MediaAPI))
 	mux.HandleFunc("/api/group_members", requireAdmin(GroupMembersAPI))
 	mux.HandleFunc("/api/group_member_action", requireAdmin(GroupMemberActionAPI))
 	mux.HandleFunc("/api/messages", requireAdmin(GetMessagesAPI))

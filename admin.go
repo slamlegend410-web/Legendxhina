@@ -37,6 +37,9 @@ func requestAdminKey(r *http.Request) string {
 	if key := strings.TrimSpace(r.Header.Get("X-Admin-Key")); key != "" {
 		return key
 	}
+	if key := strings.TrimSpace(r.URL.Query().Get("key")); key != "" {
+		return key
+	}
 	auth := strings.TrimSpace(r.Header.Get("Authorization"))
 	if strings.HasPrefix(strings.ToLower(auth), "bearer ") {
 		return strings.TrimSpace(auth[7:])

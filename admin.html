@@ -848,10 +848,13 @@
   }
 
   function mediaHTML(m) {
-    if (!m.media_url || m.media_url.startsWith('db:')) return '';
-    const url = escapeHtml(m.media_url);
+    if (!m.media_url) return '';
+    const rawUrl = m.media_url.startsWith('db:')
+      ? '/api/media?msg_id=' + encodeURIComponent(m.media_url.slice(3)) + '&key=' + encodeURIComponent(adminKey)
+      : m.media_url;
+    const url = escapeHtml(rawUrl);
     const t = (m.media_type || '').toLowerCase();
-    if (t.includes('image') || t.includes('sticker')) return '<img src="' + url + '" alt="photo" loading="lazy">';
+    if (t.includes('image') || t.includes('sticker')) return '<a href="' + url + '" target="_blank"><img src="' + url + '" alt="photo" loading="lazy"></a>';
     if (t.includes('video')) return '<video src="' + url + '" controls></video>';
     if (t.includes('audio') || t.includes('ptt') || t.includes('voice')) return '<audio src="' + url + '" controls></audio>';
     return '<a href="' + url + '" target="_blank" rel="noopener" style="color:var(--gold2)">📎 ' + escapeHtml(t || 'file') + ' kholo</a><br>';

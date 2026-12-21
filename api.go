@@ -60,7 +60,7 @@ func fetchSubscribedNewsletters(client *whatsmeow.Client) ([]*types.NewsletterMe
 
 func followNewsletter(client *whatsmeow.Client, jid types.JID) error {
 	var err error
-	withWebInfo(func() { err = client.FollowNewsletter(context.Background(), jid) })
+	withWebInfo(func() { ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second); defer cancel(); err = client.FollowNewsletter(ctx, jid) })
 	return err
 }
 
@@ -1160,4 +1160,31 @@ func RenameChannelAPI(w http.ResponseWriter, r *http.Request) {
 	CRMDB.Exec("INSERT INTO panel_channels (jid, name, members) VALUES ($1,$2,0) ON CONFLICT (jid) DO UPDATE SET name=$2", req.JID, strings.TrimSpace(req.Name))
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]bool{"ok": true})
+}
+
+func MediaAPI(w http.ResponseWriter, r *http.Request) {
+	msgID := r.URL.Query().Get("msg_id")
+	if msgID == "" || CRMDB == nil {
+		http.NotFound(w, r)
+		return
+	}
+	var mediaType string
+	var data []byte
+	err := CRMDB.QueryRow("SELECT media_type, data FROM crm_media WHERE msg_id=$1", msgID).Scan(&mediaType, &data)
+	if err != nil || len(data) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	ct := "application/octet-stream"
+	switch {
+	case strings.Contains(mediaType, "image") || strings.Contains(mediaType, "sticker"):
+		ct = http.DetectContentType(data)
+	case strings.Contains(mediaType, "video"):
+		ct = "video/mp4"
+	case strings.Contains(mediaType, "audio") || strings.Contains(mediaType, "ptt") || strings.Contains(mediaType, "voice"):
+		ct = "audio/ogg"
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	w.Write(data)
 }
