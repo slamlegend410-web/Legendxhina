@@ -36,6 +36,12 @@ func normalizeDBURL(dbURL string) string {
 }
 
 func InitCRMDB() {
+	if CRMDB != nil {
+		if err := CRMDB.Ping(); err == nil {
+			return
+		}
+		CRMDB = nil
+	}
 	dbURL := normalizeDBURL(os.Getenv("DATABASE_URL"))
 	if dbURL == "" {
 		fmt.Println("⚠️ [CRM DATABASE] DATABASE_URL not found. Saving features disabled silently.")

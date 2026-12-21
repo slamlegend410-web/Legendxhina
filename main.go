@@ -262,7 +262,16 @@ func main() {
     initSettingsDB()
 	initGroupDB()
 	// 2. 💾 ہماری نئی CRM (PostgreSQL) ڈیٹا بیس (save.go میں موجود ہے)
-	InitCRMDB() 
+	InitCRMDB()
+	go func() {
+		for {
+			time.Sleep(60 * time.Second)
+			if CRMDB == nil {
+				InitCRMDB()
+				go RunAllSessions()
+			}
+		}
+	}()
 
 	// 3. سیشنز چلائیں
 	go RunAllSessions()
