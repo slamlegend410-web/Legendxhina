@@ -70,10 +70,11 @@ func PanelStatsAPI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	stats := map[string]int64{"chats": 0, "messages": 0, "contacts": 0, "channels": 0}
 	if CRMDB != nil {
-		CRMDB.QueryRow("SELECT COUNT(*) FROM crm_chats").Scan(&stats["chats"])
-		CRMDB.QueryRow("SELECT COUNT(*) FROM crm_messages").Scan(&stats["messages"])
-		CRMDB.QueryRow("SELECT COUNT(*) FROM crm_contacts").Scan(&stats["contacts"])
-		CRMDB.QueryRow("SELECT COUNT(*) FROM panel_channels").Scan(&stats["channels"])
+		var n int64
+		if CRMDB.QueryRow("SELECT COUNT(*) FROM crm_chats").Scan(&n) == nil { stats["chats"] = n }
+		if CRMDB.QueryRow("SELECT COUNT(*) FROM crm_messages").Scan(&n) == nil { stats["messages"] = n }
+		if CRMDB.QueryRow("SELECT COUNT(*) FROM crm_contacts").Scan(&n) == nil { stats["contacts"] = n }
+		if CRMDB.QueryRow("SELECT COUNT(*) FROM panel_channels").Scan(&n) == nil { stats["channels"] = n }
 	}
 	clientsMutex.RLock()
 	stats["bots"] = int64(len(activeClients))
