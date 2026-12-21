@@ -287,6 +287,10 @@
               <button class="btn-small" id="filterGroups" type="button">👥 Groups</button>
               <button class="btn-small" id="filterChannels" type="button">📢 Channels</button>
             </div>
+          <div class="row-flex" id="addChannelRow" style="padding:8px 10px 0">
+              <input type="text" id="channelLinkInput" placeholder="Channel link dalo add karne ke liye" style="margin-bottom:0">
+              <button class="btn-small" id="addChannelBtn" type="button">+ Channel</button>
+            </div>
           <div id="chatList"><div class="empty">Pehle bot number select karo, phir us ke chats yahan ayenge.</div></div>
         </aside>
         <section class="chat-conv-pane">
@@ -1090,6 +1094,24 @@
     if (!num) { toast('Number likho', true); return; }
     $('addMemberInput').value = '';
     await memberAction(num, 'add', 'Add');
+  });
+
+
+  $('addChannelBtn').addEventListener('click', async () => {
+    const link = $('channelLinkInput').value.trim();
+    if (!currentBot) { toast('Pehle bot number select karo', true); return; }
+    if (!link) { toast('Channel link dalo', true); return; }
+    toast('Channel add ho raha hai…');
+    try {
+      const res = await fetch('/api/follow_channel', {method:'POST',
+        headers:{'Content-Type':'application/json','X-Admin-Key':adminKey},
+        body: JSON.stringify({bot_jid: currentBot, link: link})});
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      toast('Channel add ho gaya: ' + data.name + ' ✅');
+      $('channelLinkInput').value = '';
+      loadGroupsChannels('channel');
+    } catch (err) { toast('Error: ' + err.message, true); }
   });
 
   $('blockBtn').addEventListener('click', async () => {

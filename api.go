@@ -900,6 +900,23 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 			channels = append(channels, item{JID: n.ID.String(), Name: name, Members: n.ThreadMeta.SubscriberCount, Kind: "channel"})
 		}
 	}
+	if CRMDB != nil {
+		CRMDB.Exec("CREATE TABLE IF NOT EXISTS panel_channels (jid TEXT PRIMARY KEY, name TEXT, members INT DEFAULT 0)")
+		if rows, rerr := CRMDB.Query("SELECT jid, name, members FROM panel_channels"); rerr == nil {
+			seen := map[string]bool{}
+			for _, c := range channels {
+				seen[c.JID] = true
+			}
+			for rows.Next() {
+				var it item
+				it.Kind = "channel"
+				if rows.Scan(&it.JID, &it.Name, &it.Members) == nil && !seen[it.JID] {
+					channels = append(channels, it)
+				}
+			}
+			rows.Close()
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{"groups": groups, "channels": channels, "channels_error": chanErr})
 }
@@ -1005,4 +1022,52 @@ func GroupMemberActionAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]bool{"ok": true})
+}
+
+
+// Channel link se add + follow (panel)
+func FollowChannelAPI(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		BotJID string `json:"bot_jid"`
+		Link   string `json:"link"`
+	}
+	if json.NewDecoder(r.Body).Decode(&req) != nil {
+		http.Error(w, "Bad request", http.StatusBadRequest)
+		return
+	}
+	clientsMutex.RLock()
+	client, exists := activeClients[req.BotJID]
+	clientsMutex.RUnlock()
+	if !exists || client == nil {
+		http.Error(w, "Bot session not found", http.StatusNotFound)
+		return
+	}
+	code := strings.TrimSpace(req.Link)
+	code = strings.TrimPrefix(code, "https://whatsapp.com/channel/")
+	code = strings.TrimPrefix(code, "http://whatsapp.com/channel/")
+	code = strings.Split(code, "?")[0]
+	code = strings.Split(code, "/")[0]
+	if code == "" {
+		http.Error(w, "Channel link ghalat hai", http.StatusBadRequest)
+		return
+	}
+	meta, err := client.GetNewsletterInfoWithInvite(context.Background(), code)
+	if err != nil {
+		http.Error(w, "Channel nahi mila: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if err := client.FollowNewsletter(context.Background(), meta.ID); err != nil {
+		fmt.Printf("⚠️ Follow channel: %v\n", err)
+	}
+	name := meta.ThreadMeta.Name.Text
+	if name == "" {
+		name = meta.ID.User
+	}
+	if CRMDB != nil {
+		CRMDB.Exec("CREATE TABLE IF NOT EXISTS panel_channels (jid TEXT PRIMARY KEY, name TEXT, members INT DEFAULT 0)")
+		CRMDB.Exec("INSERT INTO panel_channels (jid, name, members) VALUES ($1,$2,$3) ON CONFLICT (jid) DO UPDATE SET name=$2, members=$3",
+			meta.ID.String(), name, meta.ThreadMeta.SubscriberCount)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"ok": true, "name": name, "jid": meta.ID.String()})
 }
