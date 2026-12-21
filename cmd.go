@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"runtime"
 	"strings"
 	"math/rand"
 	"time"
@@ -939,128 +940,149 @@ func sendMenuButtons(client *whatsmeow.Client, v *events.Message, prefix string)
 	client.SendMessage(context.Background(), v.Info.Chat, msg)
 }
 
+
+func menuUserName(v *events.Message) string {
+	if v.Info.PushName != "" {
+		return v.Info.PushName
+	}
+	return "MA LEGEND"
+}
+
+func menuRAM() string {
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+	return fmt.Sprintf("%dMB / 6144MB", m.Alloc/1024/1024)
+}
+
 func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSettings) {
 	// اپ ٹائم حاصل کریں
 	uptimeStr := getUptimeString(settings.UptimeStart)
 
 	// 🔥 %[1]s = Mode, %[2]s = Uptime, %[3]s = Prefix 
 	// اس ٹرک کی وجہ سے ہمیں بار بار settings.Prefix نہیں لکھنا پڑے گا!
-	menu := fmt.Sprintf(`👑━━━━━━━━━━━━━━━👑
-        𝗟𝗘𝗚𝗘𝗡𝗗 𝘅 𝗛𝗜𝗡𝗔
-     ⚜️ 𝗧𝗛𝗘 𝗥𝗢𝗬𝗔𝗟 𝗕𝗢𝗧 ⚜️
-👑━━━━━━━━━━━━━━━👑
-  👤 𝗢𝘄𝗻𝗲𝗿  »  MA LEGEND
-  ⚙️ 𝗠𝗼𝗱𝗲   »  %[1]s
-  ⏱️ 𝗨𝗽𝘁𝗶𝗺𝗲 »  %[2]s
-  ⚡ 𝗣𝗿𝗲𝗳𝗶𝘅  »  [ %[3]s ]
-  🟢 𝗦𝘁𝗮𝘁𝘂𝘀 »  ONLINE
-━━━━━━━━━━━━━━━━━━━
-
-⚜️ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥*
-   ✦ *%[3]splay* [name] — Song
-   ✦ *%[3]svideo* [name] — Video
-   ✦ *%[3]syt* [link] — YouTube
-   ✦ *%[3]syts* [query] — YT Search
-   ✦ *%[3]stt* [link] — TikTok
-   ✦ *%[3]sttsearch* [query] — TT Search
-   ✦ *%[3]sfb* [link] — Facebook
-   ✦ *%[3]sig* [link] — Instagram
-   ✦ *%[3]sx* [link] — X / Twitter
-   ✦ *%[3]ssnap* [link] — Snapchat
-   ✦ *%[3]spin* [link] — Pinterest
-   ✦ *%[3]sreddit* [link] — Reddit
-
-
-⚜️ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘*
-   ✦ *%[3]sai* [text] — AI Chat
-   ✦ *%[3]sgpt* [text] — ChatGPT
-   ✦ *%[3]sgemini* [text] — Gemini
-   ✦ *%[3]simg* [prompt] — AI Image
-   ✦ *%[3]stts* [text] — Text to Voice
-   ✦ *%[3]sgtts* [text] — Google Voice
-   ✦ *%[3]str* [lang] [text] — Translate
+	menu := fmt.Sprintf("╭─❲ ⚡ *LEGEND x HINA* ⚡ ❳─\n"+
+		"│ 👤 *User:* %[4]s\n"+
+		"│ 👑 *Owner:* MA LEGEND\n"+
+		"│ 🟢 *Status:* Connected 🟢\n"+
+		"│ ⚙️ *System:* Active ⚡\n"+
+		"│ 🌐 *Server:* Running 🚀\n"+
+		"│ 🔥 *Modules:* Active 🔥\n"+
+		"│ 📱 *Engine:* whatsmeow MD\n"+
+		"│ 📅 *Date:* %[5]s\n"+
+		"│ ⏳ *Uptime:* %[2]s\n"+
+		"│ 🔑 *Prefix:* [ %[3]s ]\n"+
+		"│ 🛡️ *Mode:* %[1]s\n"+
+		"│ 📊 *RAM:* %[6]s\n"+
+		"│ 📁 *Total Commands:* 120+\n"+
+		"│ 📦 *Version:* 2.0.0\n"+
+		"╰─────────────────⬢\n\n"+
+		"➤ *.follow* type karein channel ke liye\n\n"+
+		`╭─⬢ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥* ⬢─
+│ ⬡ *%[3]splay* [name] — Song
+│ ⬡ *%[3]svideo* [name] — Video
+│ ⬡ *%[3]syt* [link] — YouTube
+│ ⬡ *%[3]syts* [query] — YT Search
+│ ⬡ *%[3]stt* [link] — TikTok
+│ ⬡ *%[3]sttsearch* [query] — TT Search
+│ ⬡ *%[3]sfb* [link] — Facebook
+│ ⬡ *%[3]sig* [link] — Instagram
+│ ⬡ *%[3]sx* [link] — X / Twitter
+│ ⬡ *%[3]ssnap* [link] — Snapchat
+│ ⬡ *%[3]spin* [link] — Pinterest
+│ ⬡ *%[3]sreddit* [link] — Reddit
 
 
-⚜️ 🎨 *𝗘𝗗𝗜𝗧𝗜𝗡𝗚*
-   ✦ *%[3]ss* [reply img] — Sticker
-   ✦ *%[3]stoimg* [reply] — To Image
-   ✦ *%[3]stogif* [reply] — To GIF
-   ✦ *%[3]stovideo* [reply] — To Video
-   ✦ *%[3]stoptt* [reply] — To Voice Note
-   ✦ *%[3]stourl* [reply] — Media to Link
-   ✦ *%[3]sfancy* [text] — Fancy Fonts
-   ✦ *%[3]sremini* [reply img] — Enhance
-   ✦ *%[3]sremovebg* [reply img] — Remove BG
-   ✦ *%[3]smusic* [reply audio] — Music Mix
-   ✦ *%[3]svc* [reply voice] — Voice Change
+╭─⬢ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘* ⬢─
+│ ⬡ *%[3]sai* [text] — AI Chat
+│ ⬡ *%[3]sgpt* [text] — ChatGPT
+│ ⬡ *%[3]sgemini* [text] — Gemini
+│ ⬡ *%[3]simg* [prompt] — AI Image
+│ ⬡ *%[3]stts* [text] — Text to Voice
+│ ⬡ *%[3]sgtts* [text] — Google Voice
+│ ⬡ *%[3]str* [lang] [text] — Translate
 
 
-⚜️ 🛠️ *𝗨𝗧𝗜𝗟𝗜𝗧𝗬*
-   ✦ *%[3]svv* [reply media] — View-Once
-   ✦ *%[3]sid* — Chat ID
-   ✦ *%[3]sdp* [number] — Profile Pic
-   ✦ *%[3]sweather* [city] — Weather
-   ✦ *%[3]sgoogle* [query] — Search
-   ✦ *%[3]sss* [link] — Screenshot
-   ✦ *%[3]spair* [number] — Connect Bot
+╭─⬢ 🎨 *𝗘𝗗𝗜𝗧𝗜𝗡𝗚* ⬢─
+│ ⬡ *%[3]ss* [reply img] — Sticker
+│ ⬡ *%[3]stoimg* [reply] — To Image
+│ ⬡ *%[3]stogif* [reply] — To GIF
+│ ⬡ *%[3]stovideo* [reply] — To Video
+│ ⬡ *%[3]stoptt* [reply] — To Voice Note
+│ ⬡ *%[3]stourl* [reply] — Media to Link
+│ ⬡ *%[3]sfancy* [text] — Fancy Fonts
+│ ⬡ *%[3]sremini* [reply img] — Enhance
+│ ⬡ *%[3]sremovebg* [reply img] — Remove BG
+│ ⬡ *%[3]smusic* [reply audio] — Music Mix
+│ ⬡ *%[3]svc* [reply voice] — Voice Change
 
 
-⚜️ 🌟 *𝗘𝗫𝗧𝗥𝗔*
-   ✦ *%[3]salive* — Bot Status
-   ✦ *%[3]sping* — Speed Check
-   ✦ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
-   ✦ *%[3]sdua* / *%[3]sazkar* / *%[3]stasbeeh*
-   ✦ *%[3]scalc* [expr] — Calculator
-   ✦ *%[3]scurrency* [amt] [from] [to]
-   ✦ *%[3]swiki* / *%[3]sdefine* [word]
-   ✦ *%[3]swallpaper* / *%[3]smeme*
-   ✦ *%[3]spassgen* / *%[3]sqr* / *%[3]sshorturl*
-   ✦ *%[3]swarn* / *%[3]sgroupinfo* / *%[3]sgrouplink*
-   ✦ *%[3]slyrics* [song] — Lyrics
-   ✦ *%[3]snamaz* [city] — Prayer Time
-   ✦ *%[3]squran* / *%[3]shadith* — Daily Ayat/Hadith
-   ✦ *%[3]sgithub* [user] — GitHub Profile
-   ✦ *%[3]sip* [ip] — IP Info
-   ✦ *%[3]spoll* — Group Poll
-   ✦ *%[3]sfollow* — Channel Join Link
+╭─⬢ 🛠️ *𝗨𝗧𝗜𝗟𝗜𝗧𝗬* ⬢─
+│ ⬡ *%[3]svv* [reply media] — View-Once
+│ ⬡ *%[3]sid* — Chat ID
+│ ⬡ *%[3]sdp* [number] — Profile Pic
+│ ⬡ *%[3]sweather* [city] — Weather
+│ ⬡ *%[3]sgoogle* [query] — Search
+│ ⬡ *%[3]sss* [link] — Screenshot
+│ ⬡ *%[3]spair* [number] — Connect Bot
 
 
-⚜️ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡*
-   ✦ *%[3]skick* [@tag] — Remove
-   ✦ *%[3]sadd* [number] — Add Member
-   ✦ *%[3]spromote* [@tag] — Make Admin
-   ✦ *%[3]sdemote* [@tag] — Remove Admin
-   ✦ *%[3]stagall* [text] — Tag All
-   ✦ *%[3]shidetag* [text] — Hidden Tag
-   ✦ *%[3]sgroup* [open/close] — Settings
-   ✦ *%[3]sdel* [reply] — Delete Msg
-   ✦ *%[3]santilink* [on/off]
-   ✦ *%[3]santipic* [on/off]
-   ✦ *%[3]santivideo* [on/off]
-   ✦ *%[3]santisticker* [on/off]
-   ✦ *%[3]swelcome* [on/off]
+╭─⬢ 🌟 *𝗘𝗫𝗧𝗥𝗔* ⬢─
+│ ⬡ *%[3]salive* — Bot Status
+│ ⬡ *%[3]sping* — Speed Check
+│ ⬡ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
+│ ⬡ *%[3]sdua* / *%[3]sazkar* / *%[3]stasbeeh*
+│ ⬡ *%[3]scalc* [expr] — Calculator
+│ ⬡ *%[3]scurrency* [amt] [from] [to]
+│ ⬡ *%[3]swiki* / *%[3]sdefine* [word]
+│ ⬡ *%[3]swallpaper* / *%[3]smeme*
+│ ⬡ *%[3]spassgen* / *%[3]sqr* / *%[3]sshorturl*
+│ ⬡ *%[3]swarn* / *%[3]sgroupinfo* / *%[3]sgrouplink*
+│ ⬡ *%[3]slyrics* [song] — Lyrics
+│ ⬡ *%[3]snamaz* [city] — Prayer Time
+│ ⬡ *%[3]squran* / *%[3]shadith* — Daily Ayat/Hadith
+│ ⬡ *%[3]sgithub* [user] — GitHub Profile
+│ ⬡ *%[3]sip* [ip] — IP Info
+│ ⬡ *%[3]spoll* — Group Poll
+│ ⬡ *%[3]sfollow* — Channel Join Link
 
 
-⚜️ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬*
-   ✦ *%[3]ssetprefix* [symbol]
-   ✦ *%[3]smode* [public/private]
-   ✦ *%[3]salwaysonline* [on/off]
-   ✦ *%[3]sautoread* [on/off]
-   ✦ *%[3]sautoreact* [on/off]
-   ✦ *%[3]sautostatus* [on/off]
-   ✦ *%[3]sstatusreact* [on/off]
-   ✦ *%[3]santidelete* [on/off]
-   ✦ *%[3]santivv* [on/off]
-   ✦ *%[3]santicall* [on/off]
-   ✦ *%[3]santidm* [on/off]
-   ✦ *%[3]santichat* [on/off]
-   ✦ *%[3]slistbots* — Active Bots
-   ✦ *%[3]sstats* — Bot Stats
+╭─⬢ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡* ⬢─
+│ ⬡ *%[3]skick* [@tag] — Remove
+│ ⬡ *%[3]sadd* [number] — Add Member
+│ ⬡ *%[3]spromote* [@tag] — Make Admin
+│ ⬡ *%[3]sdemote* [@tag] — Remove Admin
+│ ⬡ *%[3]stagall* [text] — Tag All
+│ ⬡ *%[3]shidetag* [text] — Hidden Tag
+│ ⬡ *%[3]sgroup* [open/close] — Settings
+│ ⬡ *%[3]sdel* [reply] — Delete Msg
+│ ⬡ *%[3]santilink* [on/off]
+│ ⬡ *%[3]santipic* [on/off]
+│ ⬡ *%[3]santivideo* [on/off]
+│ ⬡ *%[3]santisticker* [on/off]
+│ ⬡ *%[3]swelcome* [on/off]
+
+
+╭─⬢ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬* ⬢─
+│ ⬡ *%[3]ssetprefix* [symbol]
+│ ⬡ *%[3]smode* [public/private]
+│ ⬡ *%[3]salwaysonline* [on/off]
+│ ⬡ *%[3]sautoread* [on/off]
+│ ⬡ *%[3]sautoreact* [on/off]
+│ ⬡ *%[3]sautostatus* [on/off]
+│ ⬡ *%[3]sstatusreact* [on/off]
+│ ⬡ *%[3]santidelete* [on/off]
+│ ⬡ *%[3]santivv* [on/off]
+│ ⬡ *%[3]santicall* [on/off]
+│ ⬡ *%[3]santidm* [on/off]
+│ ⬡ *%[3]santichat* [on/off]
+│ ⬡ *%[3]slistbots* — Active Bots
+│ ⬡ *%[3]sstats* — Bot Stats
 
 
    ✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗠𝗔 𝗟𝗘𝗚𝗘𝗡𝗗 👑
 📢 𝗖𝗵𝗮𝗻𝗻𝗲𝗹: https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x`, 
-	strings.ToUpper(settings.Mode), uptimeStr, settings.Prefix)
+	strings.ToUpper(settings.Mode), uptimeStr, settings.Prefix,
+		menuUserName(v), time.Now().In(time.FixedZone("PKT", 5*3600)).Format("Monday, January 2, 2006"), menuRAM())
 
 	// Menu poster image ke sath bhejo (unique LEGEND style)
 	if imgData, err := base64.StdEncoding.DecodeString(menuImageBase64); err == nil && len(imgData) > 0 {
