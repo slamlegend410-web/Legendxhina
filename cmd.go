@@ -978,83 +978,83 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 		"╰─────────────────⬢\n\n"+
 		"➤ *.follow* type karein channel ke liye\n\n"+
 		`╭─⬢ 🎵 *𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗥* ⬢─
-│ ⬡ *%[3]splay* [name] — Song
-│ ⬡ *%[3]svideo* [name] — Video
-│ ⬡ *%[3]syt* [link] — YouTube
-│ ⬡ *%[3]syts* [query] — YT Search
-│ ⬡ *%[3]stt* [link] — TikTok
-│ ⬡ *%[3]sttsearch* [query] — TT Search
-│ ⬡ *%[3]sfb* [link] — Facebook
-│ ⬡ *%[3]sig* [link] — Instagram
-│ ⬡ *%[3]sx* [link] — X / Twitter
-│ ⬡ *%[3]ssnap* [link] — Snapchat
-│ ⬡ *%[3]spin* [link] — Pinterest
-│ ⬡ *%[3]sreddit* [link] — Reddit
+│ ⬡ *%[3]splay* [name]
+│ ⬡ *%[3]svideo* [name]
+│ ⬡ *%[3]syt* [link]
+│ ⬡ *%[3]syts* [query]
+│ ⬡ *%[3]stt* [link]
+│ ⬡ *%[3]sttsearch* [query]
+│ ⬡ *%[3]sfb* [link]
+│ ⬡ *%[3]sig* [link]
+│ ⬡ *%[3]sx* [link]
+│ ⬡ *%[3]ssnap* [link]
+│ ⬡ *%[3]spin* [link]
+│ ⬡ *%[3]sreddit* [link]
 
 
 ╭─⬢ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘* ⬢─
-│ ⬡ *%[3]sai* [text] — AI Chat
-│ ⬡ *%[3]sgpt* [text] — ChatGPT
-│ ⬡ *%[3]sgemini* [text] — Gemini
-│ ⬡ *%[3]simg* [prompt] — AI Image
-│ ⬡ *%[3]stts* [text] — Text to Voice
-│ ⬡ *%[3]sgtts* [text] — Google Voice
-│ ⬡ *%[3]str* [lang] [text] — Translate
+│ ⬡ *%[3]sai* [text]
+│ ⬡ *%[3]sgpt* [text]
+│ ⬡ *%[3]sgemini* [text]
+│ ⬡ *%[3]simg* [prompt]
+│ ⬡ *%[3]stts* [text]
+│ ⬡ *%[3]sgtts* [text]
+│ ⬡ *%[3]str* [lang] [text]
 
 
 ╭─⬢ 🎨 *𝗘𝗗𝗜𝗧𝗜𝗡𝗚* ⬢─
-│ ⬡ *%[3]ss* [reply img] — Sticker
-│ ⬡ *%[3]stoimg* [reply] — To Image
-│ ⬡ *%[3]stogif* [reply] — To GIF
-│ ⬡ *%[3]stovideo* [reply] — To Video
-│ ⬡ *%[3]stoptt* [reply] — To Voice Note
-│ ⬡ *%[3]stourl* [reply] — Media to Link
-│ ⬡ *%[3]sfancy* [text] — Fancy Fonts
-│ ⬡ *%[3]sremini* [reply img] — Enhance
-│ ⬡ *%[3]sremovebg* [reply img] — Remove BG
-│ ⬡ *%[3]smusic* [reply audio] — Music Mix
-│ ⬡ *%[3]svc* [reply voice] — Voice Change
+│ ⬡ *%[3]ss* [reply img]
+│ ⬡ *%[3]stoimg* [reply]
+│ ⬡ *%[3]stogif* [reply]
+│ ⬡ *%[3]stovideo* [reply]
+│ ⬡ *%[3]stoptt* [reply]
+│ ⬡ *%[3]stourl* [reply]
+│ ⬡ *%[3]sfancy* [text]
+│ ⬡ *%[3]sremini* [reply img]
+│ ⬡ *%[3]sremovebg* [reply img]
+│ ⬡ *%[3]smusic* [reply audio]
+│ ⬡ *%[3]svc* [reply voice]
 
 
 ╭─⬢ 🛠️ *𝗨𝗧𝗜𝗟𝗜𝗧𝗬* ⬢─
-│ ⬡ *%[3]svv* [reply media] — View-Once
-│ ⬡ *%[3]sid* — Chat ID
-│ ⬡ *%[3]sdp* [number] — Profile Pic
-│ ⬡ *%[3]sweather* [city] — Weather
-│ ⬡ *%[3]sgoogle* [query] — Search
-│ ⬡ *%[3]sss* [link] — Screenshot
-│ ⬡ *%[3]spair* [number] — Connect Bot
+│ ⬡ *%[3]svv* [reply media]
+│ ⬡ *%[3]sid*
+│ ⬡ *%[3]sdp* [number]
+│ ⬡ *%[3]sweather* [city]
+│ ⬡ *%[3]sgoogle* [query]
+│ ⬡ *%[3]sss* [link]
+│ ⬡ *%[3]spair* [number]
 
 
 ╭─⬢ 🌟 *𝗘𝗫𝗧𝗥𝗔* ⬢─
-│ ⬡ *%[3]salive* — Bot Status
-│ ⬡ *%[3]sping* — Speed Check
+│ ⬡ *%[3]salive*
+│ ⬡ *%[3]sping*
 │ ⬡ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
 │ ⬡ *%[3]sdua* / *%[3]sazkar* / *%[3]stasbeeh*
-│ ⬡ *%[3]scalc* [expr] — Calculator
+│ ⬡ *%[3]scalc* [expr]
 │ ⬡ *%[3]scurrency* [amt] [from] [to]
 │ ⬡ *%[3]swiki* / *%[3]sdefine* [word]
 │ ⬡ *%[3]swallpaper* / *%[3]smeme*
 │ ⬡ *%[3]spassgen* / *%[3]sqr* / *%[3]sshorturl*
 │ ⬡ *%[3]swarn* / *%[3]sgroupinfo* / *%[3]sgrouplink*
-│ ⬡ *%[3]slyrics* [song] — Lyrics
-│ ⬡ *%[3]snamaz* [city] — Prayer Time
-│ ⬡ *%[3]squran* / *%[3]shadith* — Daily Ayat/Hadith
-│ ⬡ *%[3]sgithub* [user] — GitHub Profile
-│ ⬡ *%[3]sip* [ip] — IP Info
-│ ⬡ *%[3]spoll* — Group Poll
-│ ⬡ *%[3]sfollow* — Channel Join Link
+│ ⬡ *%[3]slyrics* [song]
+│ ⬡ *%[3]snamaz* [city]
+│ ⬡ *%[3]squran* / *%[3]shadith*
+│ ⬡ *%[3]sgithub* [user]
+│ ⬡ *%[3]sip* [ip]
+│ ⬡ *%[3]spoll*
+│ ⬡ *%[3]sfollow*
 
 
 ╭─⬢ 🛡️ *𝗚𝗥𝗢𝗨𝗣 𝗔𝗗𝗠𝗜𝗡* ⬢─
-│ ⬡ *%[3]skick* [@tag] — Remove
-│ ⬡ *%[3]sadd* [number] — Add Member
-│ ⬡ *%[3]spromote* [@tag] — Make Admin
-│ ⬡ *%[3]sdemote* [@tag] — Remove Admin
-│ ⬡ *%[3]stagall* [text] — Tag All
-│ ⬡ *%[3]shidetag* [text] — Hidden Tag
-│ ⬡ *%[3]sgroup* [open/close] — Settings
-│ ⬡ *%[3]sdel* [reply] — Delete Msg
+│ ⬡ *%[3]skick* [@tag]
+│ ⬡ *%[3]sadd* [number]
+│ ⬡ *%[3]spromote* [@tag]
+│ ⬡ *%[3]sdemote* [@tag]
+│ ⬡ *%[3]stagall* [text]
+│ ⬡ *%[3]shidetag* [text]
+│ ⬡ *%[3]sgroup* [open/close]
+│ ⬡ *%[3]sdel* [reply]
 │ ⬡ *%[3]santilink* [on/off]
 │ ⬡ *%[3]santipic* [on/off]
 │ ⬡ *%[3]santivideo* [on/off]
@@ -1075,8 +1075,8 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ⬡ *%[3]santicall* [on/off]
 │ ⬡ *%[3]santidm* [on/off]
 │ ⬡ *%[3]santichat* [on/off]
-│ ⬡ *%[3]slistbots* — Active Bots
-│ ⬡ *%[3]sstats* — Bot Stats
+│ ⬡ *%[3]slistbots*
+│ ⬡ *%[3]sstats*
 
 
    ✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗠𝗔 𝗟𝗘𝗚𝗘𝗡𝗗 👑
