@@ -484,6 +484,13 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	if checkAntiSpam(client, v) {
 		return
 	}
+	go checkMentionVoice(client, v)
+	if bodyClean == ".setmentionvoice" || bodyClean == "setmentionvoice" {
+		if userIsOwner {
+			handleSetMentionVoice(client, v)
+		}
+		return
+	}
 	if checkAntiLink(client, v, bodyClean) {
 		return // اگر لنک تھا اور ڈیلیٹ ہو گیا ہے، تو مزید پروسیسنگ یہیں روک دیں!
 	}
@@ -1053,6 +1060,7 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 
 
 ╭─⬢ 🌟 *𝗘𝗫𝗧𝗥𝗔* ⬢─
+│ ⬡ *%[3]ssetmentionvoice*
 │ ⬡ *%[3]salive*
 │ ⬡ *%[3]sping*
 │ ⬡ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
