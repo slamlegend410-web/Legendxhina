@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEGEND x HINA — Bot Training</title>
+<style>
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{font-family:system-ui,sans-serif;background:#0a0814;color:#fff;overflow-x:hidden}
+.bg{position:fixed;inset:0;background:radial-gradient(600px 400px at 20% 10%,#5b2ea655,transparent),radial-gradient(600px 400px at 85% 80%,#b8860b44,transparent);z-index:-1}
+header{position:sticky;top:0;backdrop-filter:blur(14px);background:#0a0814cc;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;z-index:9}
+header b{color:#ffd75a}nav a{color:#ddd;text-decoration:none;margin-left:16px;font-size:14px}
+.hero{min-height:88vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 20px;perspective:900px}
+.crown{font-size:110px;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 18px 30px #ffd75a66)}
+@keyframes float{50%{transform:translateY(-18px) rotateY(18deg)}}
+h1{font-size:clamp(38px,8vw,76px);background:linear-gradient(90deg,#ffd75a,#fff,#c9a0ff);-webkit-background-clip:text;color:transparent}
+.hero p{color:#cfc9e8;max-width:620px;margin:16px 0 26px;line-height:1.7}
+.btn{background:linear-gradient(90deg,#00a884,#008069);color:#fff;padding:15px 32px;border-radius:40px;text-decoration:none;font-weight:700;box-shadow:0 12px 30px #00a88455;transition:.3s;display:inline-block}
+.btn:hover{transform:translateY(-3px) scale(1.03)}
+.btn.gold{background:linear-gradient(90deg,#b8860b,#ffd75a);color:#221a00;margin-left:10px}
+section{max-width:1100px;margin:auto;padding:70px 20px}
+h2{font-size:34px;color:#ffd75a;margin-bottom:8px}.sub{color:#bdb6dd;margin-bottom:26px;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.card{background:#ffffff10;border:1px solid #ffffff22;border-radius:20px;padding:24px;transition:.35s;transform-style:preserve-3d}
+.card:hover{transform:translateY(-8px) rotateX(4deg) rotateY(-4deg);border-color:#ffd75a88;box-shadow:0 24px 50px #0009}
+.num{width:44px;height:44px;border-radius:50%;background:#ffd75a;color:#221a00;display:grid;place-items:center;font-weight:900;font-size:20px;margin-bottom:14px}
+input{width:100%;padding:16px 20px;border-radius:40px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font-size:16px;outline:none;margin-bottom:24px}
+.cat{margin:38px 0 16px;font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.cmd{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:20px;transition:.3s}
+.cmd:hover{transform:translateY(-6px) scale(1.015);border-color:#00a884}
+.cmd code{color:#7dffd4;font-size:17px;font-weight:700}
+.cmd p{color:#d8d2f2;line-height:1.65;margin:10px 0}
+.ex{background:#00000055;border-radius:10px;padding:10px 12px;color:#ffd75a;font-family:monospace;font-size:14px;word-break:break-all}
+.reveal{opacity:0;transform:translateY(36px);transition:.8s cubic-bezier(.2,.7,.2,1)}
+.reveal.on{opacity:1;transform:none}
+footer{text-align:center;padding:50px 20px;color:#9d95c4}
+@media(max-width:640px){nav{display:none}.btn.gold{margin:12px 0 0}}
+</style></head><body><div class="bg"></div>
+<header><b>♛ LEGEND x HINA</b><nav><a href="#pair">Pair Karo</a><a href="#commands">Commands</a><a href="#channel">Channel</a></nav></header>
+<div class="hero"><div class="crown">♛</div><h1>LEGEND x HINA</h1>
+<p>Official WhatsApp Bot ki mukammal training. Har command kaisay kaam karti hai, kaisay likhni hai — sab detail yahan hai. Pehle apna number pair karo, phir commands seekho.</p>
+<div><a class="btn" href="/">📱 Number Pair Karo</a><a class="btn gold" href="#commands">📚 Commands Seekho</a></div></div>
+
+<section id="pair" class="reveal"><h2>📱 Pair Kaisay Karein?</h2><p class="sub">Sirf 4 steps — 1 minute mein bot tumhare number par chal jayega.</p>
+<div class="steps">
+<div class="card"><div class="num">1</div><h3>Pair Page Kholo</h3><p>Upar "Number Pair Karo" button dabao, pair page khul jayega.</p></div>
+<div class="card"><div class="num">2</div><h3>Number Likho</h3><p>Apna WhatsApp number country code ke saath likho, maslan 923001234567, aur code lo.</p></div>
+<div class="card"><div class="num">3</div><h3>WhatsApp Mein Code Dalo</h3><p>WhatsApp → Settings → Linked Devices → Link a Device → "Link with phone number" mein code dalo.</p></div>
+<div class="card"><div class="num">4</div><h3>Bot Tayyar!</h3><p>Kisi chat mein <b>.menu</b> likho. Video ke saath poora menu aa jayega.</p></div>
+</div></section>
+
+<section id="commands"><h2>📚 Har Command Ki Detail</h2><p class="sub">Command search karo ya neeche category wise sab parho. Har card mein command, us ka kaam, aur example diya hai.</p>
+<input id="search" placeholder="🔍 Command search karo... maslan play, sticker, kick">
+<div id="list"></div></section>
+
+<section id="channel" class="reveal" style="text-align:center"><h2>📢 Official Channel</h2>
+<p class="sub">Updates aur nayi commands ke liye channel join karo.</p>
+<a class="btn" href="https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x" target="_blank">Channel Join Karo</a></section>
+<footer>♛ Powered by <b>MA LEGEND</b> — LEGEND x HINA Official Bot</footer>
+<script>
+const DATA=[{"cat": "🎵 Downloader", "cmds": [{"c": ".play [name]", "d": "Song ka naam likho, bot song dhoond kar audio bhej dega.", "e": ".play Arijit Singh"}, {"c": ".video [name]", "d": "Video ka naam likho, bot video bhej dega.", "e": ".video Coke Studio"}, {"c": ".yt [link]", "d": "YouTube link do, video download ho kar aayegi.", "e": ".yt https://youtube.com/watch?v=..."}, {"c": ".yts [query]", "d": "YouTube par search karo, results aayenge.", "e": ".yts punjabi song"}, {"c": ".tt [link]", "d": "TikTok video bina watermark download karo.", "e": ".tt https://tiktok.com/..."}, {"c": ".ttsearch [query]", "d": "TikTok par video search karo.", "e": ".ttsearch funny"}, {"c": ".fb [link]", "d": "Facebook video download karo.", "e": ".fb https://facebook.com/..."}, {"c": ".ig [link]", "d": "Instagram reel/post download karo.", "e": ".ig https://instagram.com/reel/..."}, {"c": ".x [link]", "d": "X (Twitter) video download karo.", "e": ".x https://x.com/..."}, {"c": ".snap [link]", "d": "Snapchat video download karo.", "e": ".snap link"}, {"c": ".pin [link]", "d": "Pinterest photo/video download karo.", "e": ".pin link"}, {"c": ".reddit [link]", "d": "Reddit video download karo.", "e": ".reddit link"}]}, {"cat": "🧠 AI Zone", "cmds": [{"c": ".ai [text]", "d": "AI se kuch bhi poochho, jawab milega.", "e": ".ai Pakistan ka capital kya hai"}, {"c": ".gpt [text]", "d": "ChatGPT style AI jawab.", "e": ".gpt ek kahani sunao"}, {"c": ".gemini [text]", "d": "Gemini AI se jawab lo.", "e": ".gemini essay likho"}, {"c": ".img [prompt]", "d": "Text se AI picture banao.", "e": ".img golden crown logo"}, {"c": ".tts [text]", "d": "Text ko voice note mein badlo.", "e": ".tts Assalamualaikum"}, {"c": ".gtts [text]", "d": "Google voice mein text sunao.", "e": ".gtts hello"}, {"c": ".tr [lang] [text]", "d": "Text translate karo. Lang code: ur, en, ar", "e": ".tr ur hello how are you"}]}, {"cat": "🎨 Editing", "cmds": [{"c": ".s [reply img]", "d": "Picture ko reply karke sticker banao.", "e": "Photo reply + .s"}, {"c": ".toimg [reply]", "d": "Sticker ko picture mein badlo.", "e": "Sticker reply + .toimg"}, {"c": ".togif [reply]", "d": "Video/sticker ko GIF banao.", "e": "Reply + .togif"}, {"c": ".tovideo [reply]", "d": "GIF/sticker ko video banao.", "e": "Reply + .tovideo"}, {"c": ".toptt [reply]", "d": "Audio ko voice note banao.", "e": "Audio reply + .toptt"}, {"c": ".tourl [reply]", "d": "Media ka link banao.", "e": "Photo reply + .tourl"}, {"c": ".fancy [text]", "d": "Text ko stylish fonts mein badlo.", "e": ".fancy LEGEND"}, {"c": ".remini [reply img]", "d": "Blurry photo ko HD clear karo.", "e": "Photo reply + .remini"}, {"c": ".removebg [reply img]", "d": "Photo ka background hatao.", "e": "Photo reply + .removebg"}, {"c": ".music [reply audio]", "d": "Audio se song pehchano.", "e": "Audio reply + .music"}, {"c": ".vc [reply voice]", "d": "Voice change karo.", "e": "Voice reply + .vc"}]}, {"cat": "🛠️ Utility", "cmds": [{"c": ".vv [reply media]", "d": "View-once photo/video reply karo, media owner ko DM mein milega.", "e": "View-once reply + .vv"}, {"c": ".id", "d": "Apni aur chat ki ID dekho.", "e": ".id"}, {"c": ".dp [number]", "d": "Kisi number ki profile photo dekho.", "e": ".dp 923001234567"}, {"c": ".weather [city]", "d": "Sheher ka mausam dekho.", "e": ".weather Lahore"}, {"c": ".google [query]", "d": "Google search results lo.", "e": ".google MA LEGEND"}, {"c": ".ss [link]", "d": "Website ka screenshot lo.", "e": ".ss https://google.com"}, {"c": ".pair [number]", "d": "Naya number bot se pair karo, code milega.", "e": ".pair 923001234567"}]}, {"cat": "🌟 Extra", "cmds": [{"c": ".alive", "d": "Bot zinda hai ya nahi, poster ke saath status.", "e": ".alive"}, {"c": ".ping", "d": "Bot ki speed check karo.", "e": ".ping"}, {"c": ".joke / .quote / .fact", "d": "Joke, quote ya fact suno.", "e": ".joke"}, {"c": ".dua / .azkar / .tasbeeh", "d": "Dua, zikr aur tasbeeh parho.", "e": ".dua"}, {"c": ".calc [expr]", "d": "Calculator: hisaab karo.", "e": ".calc 25*4+10"}, {"c": ".currency [amt] [from] [to]", "d": "Currency convert karo.", "e": ".currency 100 USD PKR"}, {"c": ".wiki / .define [word]", "d": "Wikipedia maloomat ya lafz ka matlab.", "e": ".wiki Pakistan"}, {"c": ".wallpaper / .meme", "d": "Wallpaper ya meme lo.", "e": ".wallpaper"}, {"c": ".passgen / .qr / .shorturl", "d": "Strong password, QR code, ya chota link banao.", "e": ".qr hello"}, {"c": ".warn / .groupinfo / .grouplink", "d": "Member ko warn karo, group info ya invite link lo.", "e": ".groupinfo"}, {"c": ".lyrics [song]", "d": "Song ke bol lo.", "e": ".lyrics Pasoori"}, {"c": ".namaz [city]", "d": "Namaz ke auqaat dekho.", "e": ".namaz Lahore"}, {"c": ".quran / .hadith", "d": "Random ayat ya hadith parho.", "e": ".quran"}, {"c": ".github [user]", "d": "GitHub profile dekho.", "e": ".github torvalds"}, {"c": ".ip [ip]", "d": "IP address ki maloomat lo.", "e": ".ip 8.8.8.8"}, {"c": ".poll Q | opt1 | opt2", "d": "Group mein poll banao.", "e": ".poll Chai ya Coffee | Chai | Coffee"}, {"c": ".follow", "d": "MA LEGEND ka WhatsApp channel join karo.", "e": ".follow"}]}, {"cat": "🛡️ Group Admin", "cmds": [{"c": ".kick [@tag]", "d": "Member ko group se nikalo (admin only).", "e": ".kick @member"}, {"c": ".add [number]", "d": "Number ko group mein add karo.", "e": ".add 923001234567"}, {"c": ".promote [@tag]", "d": "Member ko group admin banao.", "e": ".promote @member"}, {"c": ".demote [@tag]", "d": "Admin ko dismiss karo.", "e": ".demote @member"}, {"c": ".tagall [text]", "d": "Sab members ko tag karo.", "e": ".tagall Assalamualaikum"}, {"c": ".hidetag [text]", "d": "Chhupa kar sab ko tag karo.", "e": ".hidetag message"}, {"c": ".group [open/close]", "d": "Group chat kholo ya band karo.", "e": ".group close"}, {"c": ".del [reply]", "d": "Bot ka message delete karo.", "e": "Reply + .del"}, {"c": ".antilink [on/off]", "d": "Group mein link bhejna roko.", "e": ".antilink on"}, {"c": ".antipic / .antivideo / .antisticker [on/off]", "d": "Photo, video ya sticker roko.", "e": ".antipic on"}, {"c": ".welcome [on/off]", "d": "Naye member ka welcome message on/off karo.", "e": ".welcome on"}]}, {"cat": "👑 Owner Only", "cmds": [{"c": ".setprefix [symbol]", "d": "Command ka prefix badlo.", "e": ".setprefix !"}, {"c": ".mode [public/private]", "d": "Bot sab ke liye ya sirf owner ke liye.", "e": ".mode private"}, {"c": ".alwaysonline [on/off]", "d": "Bot hamesha online dikhe.", "e": ".alwaysonline on"}, {"c": ".autoread / .autoreact [on/off]", "d": "Messages auto read ya auto react karo.", "e": ".autoread on"}, {"c": ".broadcast [text]", "d": "Sab chats ko message bhejo (owner).", "e": ".broadcast Hello sab ko"}, {"c": ".setbio [text]", "d": "Bot number ki bio badlo (owner).", "e": ".setbio LEGEND x HINA"}]}];
+const list=document.getElementById('list');
+function render(q=''){
+  list.innerHTML=DATA.map(cat=>{
+    const cmds=cat.cmds.filter(x=>(x.c+x.d).toLowerCase().includes(q.toLowerCase()));
+    if(!cmds.length)return'';
+    return '<h3 class="cat">'+cat.cat+'</h3><div class="grid">'+cmds.map(x=>
+      '<div class="cmd reveal on"><code>'+x.c+'</code><p>'+x.d+'</p><div class="ex">Example: '+x.e+'</div></div>').join('')+'</div>';
+  }).join('')||'<p style="color:#bdb6dd">Koi command nahi mili.</p>';
+}
+render();
+document.getElementById('search').addEventListener('input',e=>render(e.target.value));
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on')}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script></body></html>

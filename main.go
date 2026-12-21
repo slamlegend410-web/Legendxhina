@@ -284,6 +284,7 @@ func main() {
 	}
 	mux.HandleFunc("/admin", adminPage)
 	mux.HandleFunc("/admin.html", adminPage)
+	mux.HandleFunc("/training", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "training.html") })
 	mux.HandleFunc("/pair", ConnectNewSession)
 	mux.HandleFunc("/ws", HandleWebSocket)
 
