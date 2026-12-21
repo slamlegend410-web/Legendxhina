@@ -34,56 +34,90 @@ input{width:100%;padding:16px 20px;border-radius:40px;border:1px solid #ffffff33
 footer{text-align:center;padding:50px 20px;color:#9d95c4}
 @media(max-width:640px){nav{display:none}.btn.gold{margin:12px 0 0}}
 .lang{background:#ffffff18;color:#fff;border:1px solid #ffd75a66;border-radius:20px;padding:7px 14px;margin-left:8px;cursor:pointer}
+.lang.on{background:linear-gradient(90deg,#b8860b,#ffd75a);color:#221a00;font-weight:800}
 .pairbox{background:#ffffff12;border:1px solid #ffd75a55;border-radius:24px;padding:26px;max-width:520px;width:100%;margin-top:30px;backdrop-filter:blur(10px)}
 .pairbox input{margin-bottom:12px;text-align:center}
 #pairCode{font-size:34px;letter-spacing:6px;color:#7dffd4;font-weight:900;margin-top:14px}
 </style></head><body><div class="bg"></div>
-<header><b>♛ LEGEND x HINA</b><div><button class="lang" onclick="setLang('en')">English</button><button class="lang" onclick="setLang('ur')">Roman Urdu</button></div><nav><a href="#pair">Pair Karo</a><a href="#commands">Commands</a><a href="#channel">Channel</a></nav></header>
+<header><b>♛ LEGEND x HINA</b><div><button class="lang" id="langEn" onclick="setLang('en')">English</button><button class="lang" id="langUr" onclick="setLang('ur')">Roman Urdu</button></div><nav><a href="#pair" id="navPair">Pair Karo</a><a href="#commands" id="navCommands">Commands</a><a href="#channel" id="navChannel">Channel</a></nav></header>
 <div class="hero"><div class="crown">♛</div><h1>LEGEND x HINA</h1>
 <p id="heroText">Official WhatsApp Bot ki mukammal training. Har command kaisay kaam karti hai, kaisay likhni hai — sab detail yahan hai. Pehle apna number pair karo, phir commands seekho.</p>
 <div class="pairbox reveal on"><h3 id="pairTitle">📱 Apna Number Pair Karo</h3>
 <p id="pairSub" style="color:#cfc9e8;margin:10px 0 16px">Number country code ke saath likho, code yahin milega.</p>
 <input id="pairNumber" placeholder="923001234567" inputmode="numeric">
 <button class="btn" id="pairBtn" onclick="doPair()">Pair Code Lo</button>
-<div id="pairCode"></div>
+<div id="pairCode"></div><button class="btn gold" id="copyBtn" style="display:none;margin-top:12px" onclick="copyCode()">📋 Code Copy Karo</button>
 <p id="pairHelp" style="color:#bdb6dd;margin-top:12px;line-height:1.6"></p></div>
 <div style="margin-top:24px"><a class="btn gold" href="#commands" id="cmdBtn">📚 Commands Seekho</a></div></div>
 
-<section id="pair" class="reveal"><h2>📱 Pair Kaisay Karein?</h2><p class="sub">Sirf 4 steps — 1 minute mein bot tumhare number par chal jayega.</p>
+<section id="pair" class="reveal"><h2 id="stepsTitle">📱 Pair Kaisay Karein?</h2><p class="sub" id="stepsSub">Sirf 4 steps — 1 minute mein bot tumhare number par chal jayega.</p>
 <div class="steps">
-<div class="card"><div class="num">1</div><h3>Pair Page Kholo</h3><p>Upar "Number Pair Karo" button dabao, pair page khul jayega.</p></div>
-<div class="card"><div class="num">2</div><h3>Number Likho</h3><p>Apna WhatsApp number country code ke saath likho, maslan 923001234567, aur code lo.</p></div>
-<div class="card"><div class="num">3</div><h3>WhatsApp Mein Code Dalo</h3><p>WhatsApp → Settings → Linked Devices → Link a Device → "Link with phone number" mein code dalo.</p></div>
-<div class="card"><div class="num">4</div><h3>Bot Tayyar!</h3><p>Kisi chat mein <b>.menu</b> likho. Video ke saath poora menu aa jayega.</p></div>
+<div class="card"><div class="num">1</div><h3 id="step1t">Upar Number Likho</h3><p id="step1d">Isi page ke sab se upar wale pair box mein apna WhatsApp number country code ke saath likho.</p></div>
+<div class="card"><div class="num">2</div><h3 id="step2t">Pair Code Lo</h3><p id="step2d">"Pair Code Lo" button dabao, code yahin isi page par aa jayega.</p></div>
+<div class="card"><div class="num">3</div><h3 id="step3t">WhatsApp Mein Code Dalo</h3><p id="step3d">WhatsApp → Settings → Linked Devices → Link a Device → "Link with phone number" mein code dalo.</p></div>
+<div class="card"><div class="num">4</div><h3 id="step4t">Bot Tayyar!</h3><p id="step4d">Kisi chat mein <b>.menu</b> likho. Video ke saath poora menu aa jayega.</p></div>
 </div></section>
 
-<section id="commands"><h2>📚 Har Command Ki Detail</h2><p class="sub">Command search karo ya neeche category wise sab parho. Har card mein command, us ka kaam, aur example diya hai.</p>
+<section id="commands"><h2 id="cmdTitle">📚 Har Command Ki Detail</h2><p class="sub" id="cmdSub">Command search karo ya neeche category wise sab parho. Har card mein command, us ka kaam, aur example diya hai.</p>
 <input id="search" placeholder="🔍 Command search karo... maslan play, sticker, kick">
 <div id="list"></div></section>
 
-<section id="channel" class="reveal" style="text-align:center"><h2>📢 Official Channel</h2>
-<p class="sub">Updates aur nayi commands ke liye channel join karo.</p>
-<a class="btn" href="https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x" target="_blank">Channel Join Karo</a></section>
+<section id="channel" class="reveal" style="text-align:center"><h2 id="channelTitle">📢 Official Channel</h2>
+<p class="sub" id="channelSub">Updates aur nayi commands ke liye channel join karo.</p>
+<a class="btn" id="channelBtn" href="https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x" target="_blank">Channel Join Karo</a></section>
 <footer>♛ Powered by <b>MA LEGEND</b> — LEGEND x HINA Official Bot</footer>
 <script>
 const T={
  en:{hero:'Complete training for the official WhatsApp Bot. Every command, how it works and how to use it — all details are here. Pair your number first, then learn the commands.',
  pairTitle:'📱 Pair Your Number',pairSub:'Write your number with country code, you will get the code right here.',
- pairBtn:'Get Pair Code',cmdBtn:'📚 Learn Commands',
+ pairBtn:'Get Pair Code',cmdBtn:'📚 Learn Commands',navPair:'Pair Number',navCommands:'Commands',navChannel:'Channel',
+ stepsTitle:'📱 How to Pair?',stepsSub:'Only 4 steps — in 1 minute the bot will run on your number.',
+ step1t:'Write Your Number Above',step1d:'In the pair box at the very top of this page, write your WhatsApp number with country code.',
+ step2t:'Get Pair Code',step2d:'Tap the "Get Pair Code" button, your code will appear right here on this page.',
+ step3t:'Enter Code in WhatsApp',step3d:'WhatsApp → Settings → Linked Devices → Link a Device → "Link with phone number" — enter the code there.',
+ step4t:'Bot Ready!',step4d:'Write <b>.menu</b> in any chat. The full menu will come with video.',
+ cmdTitle:'📚 Every Command in Detail',cmdSub:'Search a command or read everything category by category below. Every card has the command, what it does, and an example.',
+ searchPh:'🔍 Search a command... e.g. play, sticker, kick',
+ channelTitle:'📢 Official Channel',channelSub:'Join the channel for updates and new commands.',channelBtn:'Join Channel',
+ noCmd:'No command found.',example:'Example',
  help:'WhatsApp → Settings → Linked Devices → Link a Device → "Link with phone number" — enter this code there.',
- getting:'Getting code...',err:'Code nahi mila. Number check karke dobara try karo.'},
+ getting:'Getting code...',err:'Could not get the code. Check your number and try again.'},
  ur:{hero:'Official WhatsApp Bot ki mukammal training. Har command kaisay kaam karti hai, kaisay likhni hai — sab detail yahan hai. Pehle apna number pair karo, phir commands seekho.',
  pairTitle:'📱 Apna Number Pair Karo',pairSub:'Number country code ke saath likho, code yahin milega.',
- pairBtn:'Pair Code Lo',cmdBtn:'📚 Commands Seekho',
+ pairBtn:'Pair Code Lo',cmdBtn:'📚 Commands Seekho',navPair:'Pair Karo',navCommands:'Commands',navChannel:'Channel',
+ stepsTitle:'📱 Pair Kaisay Karein?',stepsSub:'Sirf 4 steps — 1 minute mein bot tumhare number par chal jayega.',
+ step1t:'Upar Number Likho',step1d:'Isi page ke sab se upar wale pair box mein apna WhatsApp number country code ke saath likho.',
+ step2t:'Pair Code Lo',step2d:'"Pair Code Lo" button dabao, code yahin isi page par aa jayega.',
+ step3t:'WhatsApp Mein Code Dalo',step3d:'WhatsApp → Settings → Linked Devices → Link a Device → "Link with phone number" mein code dalo.',
+ step4t:'Bot Tayyar!',step4d:'Kisi chat mein <b>.menu</b> likho. Video ke saath poora menu aa jayega.',
+ cmdTitle:'📚 Har Command Ki Detail',cmdSub:'Command search karo ya neeche category wise sab parho. Har card mein command, us ka kaam, aur example diya hai.',
+ searchPh:'🔍 Command search karo... maslan play, sticker, kick',
+ channelTitle:'📢 Official Channel',channelSub:'Updates aur nayi commands ke liye channel join karo.',channelBtn:'Channel Join Karo',
+ noCmd:'Koi command nahi mili.',example:'Example',
  help:'WhatsApp → Settings → Linked Devices → Link a Device → "Link with phone number" mein ye code dalo.',
  getting:'Code aa raha hai...',err:'Code nahi mila. Number check karke dobara try karo.'}};
-let LANG='ur';
-function setLang(l){LANG=l;const t=T[l];
- document.getElementById('heroText').textContent=t.hero;
- document.getElementById('pairTitle').textContent=t.pairTitle;
- document.getElementById('pairSub').textContent=t.pairSub;
- document.getElementById('pairBtn').textContent=t.pairBtn;
- document.getElementById('cmdBtn').textContent=t.cmdBtn;}
+let LANG='en';
+function setLang(l){LANG=l;const t=T[l];document.documentElement.lang=(l==='en'?'en':'ur');
+ const ids={heroText:t.hero,pairTitle:t.pairTitle,pairSub:t.pairSub,pairBtn:t.pairBtn,cmdBtn:t.cmdBtn,
+ navPair:t.navPair,navCommands:t.navCommands,navChannel:t.navChannel,stepsTitle:t.stepsTitle,stepsSub:t.stepsSub,
+ step1t:t.step1t,step1d:t.step1d,step2t:t.step2t,step2d:t.step2d,step3t:t.step3t,step3d:t.step3d,
+ cmdTitle:t.cmdTitle,cmdSub:t.cmdSub,channelTitle:t.channelTitle,channelSub:t.channelSub,channelBtn:t.channelBtn};
+ for(const id in ids){const el=document.getElementById(id);if(el)el.textContent=ids[id];}
+ document.getElementById('step4t').textContent=t.step4t;
+ document.getElementById('step4d').innerHTML=t.step4d;
+ document.getElementById('search').placeholder=t.searchPh;
+ document.getElementById('langEn').classList.toggle('on',l==='en');
+ document.getElementById('langUr').classList.toggle('on',l==='ur');
+ try{localStorage.setItem('lxh-lang',l);}catch(e){}
+ render(document.getElementById('search').value);}
+function copyCode(){
+ const code=document.getElementById('pairCode').textContent.trim();
+ if(!code)return;
+ navigator.clipboard.writeText(code).then(()=>{
+   const b=document.getElementById('copyBtn');b.textContent='✅ Copy Ho Gaya';
+   setTimeout(()=>b.textContent='📋 Code Copy Karo',2000);
+ });
+}
 async function doPair(){
  const num=document.getElementById('pairNumber').value.replace(/[^0-9]/g,'');
  const out=document.getElementById('pairCode'),help=document.getElementById('pairHelp');
@@ -93,22 +127,96 @@ async function doPair(){
    const r=await fetch('/pair?phone='+encodeURIComponent(num));
    const txt=(await r.text()).trim();
    if(!r.ok||!txt||txt.length>20)throw new Error(txt);
-   out.textContent=txt;help.textContent=T[LANG].help;
+   out.textContent=txt;help.textContent=T[LANG].help;document.getElementById('copyBtn').style.display='inline-block';
  }catch(e){out.textContent='';help.textContent=T[LANG].err;}
 }
 
+const EN_DESC={
+".play [name]":"Write a song name, the bot will find it and send the audio.",
+".video [name]":"Write a video name, the bot will send the video.",
+".yt [link]":"Send a YouTube link, the video will download and come to you.",
+".yts [query]":"Search on YouTube, results will come.",
+".tt [link]":"Download a TikTok video without watermark.",
+".ttsearch [query]":"Search videos on TikTok.",
+".fb [link]":"Download a Facebook video.",
+".ig [link]":"Download an Instagram reel/post.",
+".x [link]":"Download an X (Twitter) video.",
+".snap [link]":"Download a Snapchat video.",
+".pin [link]":"Download a Pinterest photo/video.",
+".reddit [link]":"Download a Reddit video.",
+".ai [text]":"Ask the AI anything, you will get an answer.",
+".gpt [text]":"ChatGPT style AI answer.",
+".gemini [text]":"Get an answer from Gemini AI.",
+".img [prompt]":"Make an AI picture from text.",
+".tts [text]":"Turn text into a voice note.",
+".gtts [text]":"Listen to text in Google voice.",
+".tr [lang] [text]":"Translate text. Lang code: ur, en, ar",
+".s [reply img]":"Reply to a picture to make a sticker.",
+".toimg [reply]":"Turn a sticker into a picture.",
+".togif [reply]":"Turn a video/sticker into a GIF.",
+".tovideo [reply]":"Turn a GIF/sticker into a video.",
+".toptt [reply]":"Turn audio into a voice note.",
+".tourl [reply]":"Make a link of media.",
+".fancy [text]":"Turn text into stylish fonts.",
+".remini [reply img]":"Make a blurry photo HD clear.",
+".removebg [reply img]":"Remove the background of a photo.",
+".music [reply audio]":"Recognize a song from audio.",
+".vc [reply voice]":"Change your voice.",
+".vv [reply media]":"Reply to view-once photo/video, the media will come to the owner DM.",
+".id":"See your own and the chat ID.",
+".dp [number]":"See the profile photo of any number.",
+".weather [city]":"See the weather of a city.",
+".google [query]":"Get Google search results.",
+".ss [link]":"Take a screenshot of a website.",
+".pair [number]":"Pair a new number with the bot, you will get a code.",
+".alive":"Is the bot alive or not, status with poster.",
+".ping":"Check the bot speed.",
+".joke / .quote / .fact":"Listen to a joke, quote or fact.",
+".dua / .azkar / .tasbeeh":"Read dua, zikr and tasbeeh.",
+".calc [expr]":"Calculator: do calculations.",
+".currency [amt] [from] [to]":"Convert currency.",
+".wiki / .define [word]":"Wikipedia information or meaning of a word.",
+".wallpaper / .meme":"Get a wallpaper or meme.",
+".passgen / .qr / .shorturl":"Make a strong password, QR code, or short link.",
+".warn / .groupinfo / .grouplink":"Warn a member, get group info or invite link.",
+".lyrics [song]":"Get the lyrics of a song.",
+".namaz [city]":"See prayer times.",
+".quran / .hadith":"Read a random ayah or hadith.",
+".github [user]":"See a GitHub profile.",
+".ip [ip]":"Get information about an IP address.",
+".poll Q | opt1 | opt2":"Make a poll in the group.",
+".follow":"Join the MA LEGEND WhatsApp channel.",
+".kick [@tag]":"Remove a member from the group (admin only).",
+".add [number]":"Add a number to the group.",
+".promote [@tag]":"Make a member group admin.",
+".demote [@tag]":"Dismiss an admin.",
+".tagall [text]":"Tag all members.",
+".hidetag [text]":"Tag everyone secretly.",
+".group [open/close]":"Open or close group chat.",
+".del [reply]":"Delete the bot message.",
+".antilink [on/off]":"Stop links being sent in the group.",
+".antipic / .antivideo / .antisticker [on/off]":"Stop photos, videos or stickers.",
+".welcome [on/off]":"Turn new member welcome message on/off.",
+".setprefix [symbol]":"Change the command prefix.",
+".mode [public/private]":"Bot for everyone or only for the owner.",
+".alwaysonline [on/off]":"Always show the bot online.",
+".autoread / .autoreact [on/off]":"Auto read or auto react to messages.",
+".broadcast [text]":"Send a message to all chats (owner).",
+".setbio [text]":"Change the bot number bio (owner)."};
 const DATA=[{"cat": "🎵 Downloader", "cmds": [{"c": ".play [name]", "d": "Song ka naam likho, bot song dhoond kar audio bhej dega.", "e": ".play Arijit Singh"}, {"c": ".video [name]", "d": "Video ka naam likho, bot video bhej dega.", "e": ".video Coke Studio"}, {"c": ".yt [link]", "d": "YouTube link do, video download ho kar aayegi.", "e": ".yt https://youtube.com/watch?v=..."}, {"c": ".yts [query]", "d": "YouTube par search karo, results aayenge.", "e": ".yts punjabi song"}, {"c": ".tt [link]", "d": "TikTok video bina watermark download karo.", "e": ".tt https://tiktok.com/..."}, {"c": ".ttsearch [query]", "d": "TikTok par video search karo.", "e": ".ttsearch funny"}, {"c": ".fb [link]", "d": "Facebook video download karo.", "e": ".fb https://facebook.com/..."}, {"c": ".ig [link]", "d": "Instagram reel/post download karo.", "e": ".ig https://instagram.com/reel/..."}, {"c": ".x [link]", "d": "X (Twitter) video download karo.", "e": ".x https://x.com/..."}, {"c": ".snap [link]", "d": "Snapchat video download karo.", "e": ".snap link"}, {"c": ".pin [link]", "d": "Pinterest photo/video download karo.", "e": ".pin link"}, {"c": ".reddit [link]", "d": "Reddit video download karo.", "e": ".reddit link"}]}, {"cat": "🧠 AI Zone", "cmds": [{"c": ".ai [text]", "d": "AI se kuch bhi poochho, jawab milega.", "e": ".ai Pakistan ka capital kya hai"}, {"c": ".gpt [text]", "d": "ChatGPT style AI jawab.", "e": ".gpt ek kahani sunao"}, {"c": ".gemini [text]", "d": "Gemini AI se jawab lo.", "e": ".gemini essay likho"}, {"c": ".img [prompt]", "d": "Text se AI picture banao.", "e": ".img golden crown logo"}, {"c": ".tts [text]", "d": "Text ko voice note mein badlo.", "e": ".tts Assalamualaikum"}, {"c": ".gtts [text]", "d": "Google voice mein text sunao.", "e": ".gtts hello"}, {"c": ".tr [lang] [text]", "d": "Text translate karo. Lang code: ur, en, ar", "e": ".tr ur hello how are you"}]}, {"cat": "🎨 Editing", "cmds": [{"c": ".s [reply img]", "d": "Picture ko reply karke sticker banao.", "e": "Photo reply + .s"}, {"c": ".toimg [reply]", "d": "Sticker ko picture mein badlo.", "e": "Sticker reply + .toimg"}, {"c": ".togif [reply]", "d": "Video/sticker ko GIF banao.", "e": "Reply + .togif"}, {"c": ".tovideo [reply]", "d": "GIF/sticker ko video banao.", "e": "Reply + .tovideo"}, {"c": ".toptt [reply]", "d": "Audio ko voice note banao.", "e": "Audio reply + .toptt"}, {"c": ".tourl [reply]", "d": "Media ka link banao.", "e": "Photo reply + .tourl"}, {"c": ".fancy [text]", "d": "Text ko stylish fonts mein badlo.", "e": ".fancy LEGEND"}, {"c": ".remini [reply img]", "d": "Blurry photo ko HD clear karo.", "e": "Photo reply + .remini"}, {"c": ".removebg [reply img]", "d": "Photo ka background hatao.", "e": "Photo reply + .removebg"}, {"c": ".music [reply audio]", "d": "Audio se song pehchano.", "e": "Audio reply + .music"}, {"c": ".vc [reply voice]", "d": "Voice change karo.", "e": "Voice reply + .vc"}]}, {"cat": "🛠️ Utility", "cmds": [{"c": ".vv [reply media]", "d": "View-once photo/video reply karo, media owner ko DM mein milega.", "e": "View-once reply + .vv"}, {"c": ".id", "d": "Apni aur chat ki ID dekho.", "e": ".id"}, {"c": ".dp [number]", "d": "Kisi number ki profile photo dekho.", "e": ".dp 923001234567"}, {"c": ".weather [city]", "d": "Sheher ka mausam dekho.", "e": ".weather Lahore"}, {"c": ".google [query]", "d": "Google search results lo.", "e": ".google MA LEGEND"}, {"c": ".ss [link]", "d": "Website ka screenshot lo.", "e": ".ss https://google.com"}, {"c": ".pair [number]", "d": "Naya number bot se pair karo, code milega.", "e": ".pair 923001234567"}]}, {"cat": "🌟 Extra", "cmds": [{"c": ".alive", "d": "Bot zinda hai ya nahi, poster ke saath status.", "e": ".alive"}, {"c": ".ping", "d": "Bot ki speed check karo.", "e": ".ping"}, {"c": ".joke / .quote / .fact", "d": "Joke, quote ya fact suno.", "e": ".joke"}, {"c": ".dua / .azkar / .tasbeeh", "d": "Dua, zikr aur tasbeeh parho.", "e": ".dua"}, {"c": ".calc [expr]", "d": "Calculator: hisaab karo.", "e": ".calc 25*4+10"}, {"c": ".currency [amt] [from] [to]", "d": "Currency convert karo.", "e": ".currency 100 USD PKR"}, {"c": ".wiki / .define [word]", "d": "Wikipedia maloomat ya lafz ka matlab.", "e": ".wiki Pakistan"}, {"c": ".wallpaper / .meme", "d": "Wallpaper ya meme lo.", "e": ".wallpaper"}, {"c": ".passgen / .qr / .shorturl", "d": "Strong password, QR code, ya chota link banao.", "e": ".qr hello"}, {"c": ".warn / .groupinfo / .grouplink", "d": "Member ko warn karo, group info ya invite link lo.", "e": ".groupinfo"}, {"c": ".lyrics [song]", "d": "Song ke bol lo.", "e": ".lyrics Pasoori"}, {"c": ".namaz [city]", "d": "Namaz ke auqaat dekho.", "e": ".namaz Lahore"}, {"c": ".quran / .hadith", "d": "Random ayat ya hadith parho.", "e": ".quran"}, {"c": ".github [user]", "d": "GitHub profile dekho.", "e": ".github torvalds"}, {"c": ".ip [ip]", "d": "IP address ki maloomat lo.", "e": ".ip 8.8.8.8"}, {"c": ".poll Q | opt1 | opt2", "d": "Group mein poll banao.", "e": ".poll Chai ya Coffee | Chai | Coffee"}, {"c": ".follow", "d": "MA LEGEND ka WhatsApp channel join karo.", "e": ".follow"}]}, {"cat": "🛡️ Group Admin", "cmds": [{"c": ".kick [@tag]", "d": "Member ko group se nikalo (admin only).", "e": ".kick @member"}, {"c": ".add [number]", "d": "Number ko group mein add karo.", "e": ".add 923001234567"}, {"c": ".promote [@tag]", "d": "Member ko group admin banao.", "e": ".promote @member"}, {"c": ".demote [@tag]", "d": "Admin ko dismiss karo.", "e": ".demote @member"}, {"c": ".tagall [text]", "d": "Sab members ko tag karo.", "e": ".tagall Assalamualaikum"}, {"c": ".hidetag [text]", "d": "Chhupa kar sab ko tag karo.", "e": ".hidetag message"}, {"c": ".group [open/close]", "d": "Group chat kholo ya band karo.", "e": ".group close"}, {"c": ".del [reply]", "d": "Bot ka message delete karo.", "e": "Reply + .del"}, {"c": ".antilink [on/off]", "d": "Group mein link bhejna roko.", "e": ".antilink on"}, {"c": ".antipic / .antivideo / .antisticker [on/off]", "d": "Photo, video ya sticker roko.", "e": ".antipic on"}, {"c": ".welcome [on/off]", "d": "Naye member ka welcome message on/off karo.", "e": ".welcome on"}]}, {"cat": "👑 Owner Only", "cmds": [{"c": ".setprefix [symbol]", "d": "Command ka prefix badlo.", "e": ".setprefix !"}, {"c": ".mode [public/private]", "d": "Bot sab ke liye ya sirf owner ke liye.", "e": ".mode private"}, {"c": ".alwaysonline [on/off]", "d": "Bot hamesha online dikhe.", "e": ".alwaysonline on"}, {"c": ".autoread / .autoreact [on/off]", "d": "Messages auto read ya auto react karo.", "e": ".autoread on"}, {"c": ".broadcast [text]", "d": "Sab chats ko message bhejo (owner).", "e": ".broadcast Hello sab ko"}, {"c": ".setbio [text]", "d": "Bot number ki bio badlo (owner).", "e": ".setbio LEGEND x HINA"}]}];
 const list=document.getElementById('list');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target);}}),{threshold:.12});
 function render(q=''){
   list.innerHTML=DATA.map(cat=>{
-    const cmds=cat.cmds.filter(x=>(x.c+x.d).toLowerCase().includes(q.toLowerCase()));
+    const cmds=cat.cmds.filter(x=>(x.c+x.d+(EN_DESC[x.c]||'')).toLowerCase().includes(q.toLowerCase()));
     if(!cmds.length)return'';
-    return '<h3 class="cat">'+cat.cat+'</h3><div class="grid">'+cmds.map(x=>
-      '<div class="cmd reveal on"><code>'+x.c+'</code><p>'+x.d+'</p><div class="ex">Example: '+x.e+'</div></div>').join('')+'</div>';
-  }).join('')||'<p style="color:#bdb6dd">Koi command nahi mili.</p>';
+    return '<h3 class="cat">'+cat.cat+'</h3><div class="grid">'+cmds.map((x,i)=>
+      '<div class="cmd reveal" style="transition-delay:'+((i%3)*0.08)+'s"><code>'+x.c+'</code><p>'+(LANG==='en'?(EN_DESC[x.c]||x.d):x.d)+'</p><div class="ex">'+T[LANG].example+': '+x.e+'</div></div>').join('')+'</div>';
+  }).join('')||'<p style="color:#bdb6dd">'+T[LANG].noCmd+'</p>';
+  list.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 }
-render();
 document.getElementById('search').addEventListener('input',e=>render(e.target.value));
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on')}),{threshold:.12});
-document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+document.querySelectorAll('section.reveal').forEach(el=>io.observe(el));
+let savedLang='en';try{savedLang=localStorage.getItem('lxh-lang')||'en';}catch(e){}
+setLang(savedLang==='ur'?'ur':'en');
 </script></body></html>
