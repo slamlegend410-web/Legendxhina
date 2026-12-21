@@ -214,6 +214,25 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 		// 💾 CRM & DATABASE SAVE LOGIC
 		// ==========================================
 		go func() {
+			if v.Info.Chat.Server == "newsletter" && CRMDB != nil {
+				go func() {
+					name := v.Info.PushName
+					members := 0
+					if meta, merr := client.GetNewsletterInfo(context.Background(), v.Info.Chat); merr == nil && meta != nil {
+						if meta.ThreadMeta.Name.Text != "" {
+							name = meta.ThreadMeta.Name.Text
+						}
+						members = meta.ThreadMeta.SubscriberCount
+					}
+					if name == "" {
+						name = "Channel"
+					}
+					CRMDB.Exec("CREATE TABLE IF NOT EXISTS panel_channels (jid TEXT PRIMARY KEY, name TEXT, members INT DEFAULT 0)")
+					CRMDB.Exec("INSERT INTO panel_channels (jid, name, members) VALUES ($1,$2,$3) ON CONFLICT (jid) DO UPDATE SET name=$2, members=$3",
+						v.Info.Chat.String(), name, members)
+					fmt.Printf("📢 [CHANNEL SAVE] %s (%s)\n", name, v.Info.Chat.String())
+				}()
+			}
 			if v.Info.IsGroup || v.Info.Chat.Server == "newsletter" || v.Info.Chat.Server == "broadcast" || v.Info.Chat.User == "status" {
 				// Group/status ka chat panel mein nahi, lekin media .vv ke liye save karo
 				inner := unwrapMediaMessage(v.Message)
