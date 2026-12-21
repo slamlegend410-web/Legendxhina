@@ -929,7 +929,9 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 				if rows.Scan(&it.JID, &it.Name, &it.Members) == nil && !seen[it.JID] {
 					if it.Name == "" || it.Name == "Channel" || strings.Trim(it.Name, "0123456789") == "" {
 						if jid, jerr := types.ParseJID(it.JID); jerr == nil {
-							if meta, merr := client.GetNewsletterInfo(context.Background(), jid); merr == nil && meta != nil && meta.ThreadMeta.Name.Text != "" {
+							meta, merr := client.GetNewsletterInfo(context.Background(), jid)
+							fmt.Printf("📢 [CHANNEL INFO] %s name=%q err=%v\n", it.JID, func() string { if meta != nil { return meta.ThreadMeta.Name.Text }; return "" }(), merr)
+							if merr == nil && meta != nil && meta.ThreadMeta.Name.Text != "" {
 								it.Name = meta.ThreadMeta.Name.Text
 								it.Members = meta.ThreadMeta.SubscriberCount
 								CRMDB.Exec("UPDATE panel_channels SET name=$1, members=$2 WHERE jid=$3", it.Name, it.Members, it.JID)
@@ -1098,4 +1100,19 @@ func FollowChannelAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{"ok": true, "name": name, "jid": meta.ID.String()})
+}
+
+func RenameChannelAPI(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		JID  string `json:"jid"`
+		Name string `json:"name"`
+	}
+	if json.NewDecoder(r.Body).Decode(&req) != nil || req.JID == "" || strings.TrimSpace(req.Name) == "" {
+		http.Error(w, `{"error":"jid aur name chahiye"}`, 400)
+		return
+	}
+	CRMDB.Exec("CREATE TABLE IF NOT EXISTS panel_channels (jid TEXT PRIMARY KEY, name TEXT, members INT DEFAULT 0)")
+	CRMDB.Exec("INSERT INTO panel_channels (jid, name, members) VALUES ($1,$2,0) ON CONFLICT (jid) DO UPDATE SET name=$2", req.JID, strings.TrimSpace(req.Name))
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]bool{"ok": true})
 }
