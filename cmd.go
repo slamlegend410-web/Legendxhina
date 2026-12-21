@@ -424,6 +424,7 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 		activeClients[botCleanID] = client
 		clientsMutex.Unlock()
 		fmt.Printf("🟢 [PAIRED] Bot %s admin panel mein add ho gaya!\n", botCleanID)
+		setupAndroidIdentity()
 
 	case *events.Connected:
 		if client.Store != nil && client.Store.ID != nil {
@@ -1227,7 +1228,7 @@ func handlePair(client *whatsmeow.Client, v *events.Message, args string) {
 	deviceStore := dbContainer.NewDevice()
 	
 	// واٹس میو کی آفیشل اور 100% کمپائل ہونے والی ڈیفالٹ سیٹنگز
-	setupAndroidIdentity()
+	setupChromeIdentity()
 
 	clientLog := waLog.Noop
 	newClient := whatsmeow.NewClient(deviceStore, clientLog)

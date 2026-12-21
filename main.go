@@ -56,6 +56,23 @@ func setupAndroidIdentity() {
 	fmt.Println("📱 Android companion identity set (view-once ke liye)")
 }
 
+// Pairing Chrome identity se karo (Google Chrome Ubuntu dikhega,
+// WhatsApp Business bhi accept karega). Pair hone ke baad login
+// Android identity par wapas chala jata hai (.vv ke liye).
+func setupChromeIdentity() {
+	store.DeviceProps.Os = proto.String("Ubuntu")
+	platformChrome := waCompanionReg.DeviceProps_CHROME
+	store.DeviceProps.PlatformType = &platformChrome
+	ua := store.BaseClientPayload.UserAgent
+	platform := waWa6.ClientPayload_UserAgent_WEB
+	ua.Platform = &platform
+	ua.Device = proto.String("Desktop")
+	store.BaseClientPayload.WebInfo = &waWa6.ClientPayload_WebInfo{
+		WebSubPlatform: waWa6.ClientPayload_WebInfo_WEB_BROWSER.Enum(),
+	}
+	fmt.Println("🌐 Chrome pairing identity set")
+}
+
 // ==========================================
 // 📂 1. DATABASE INITIALIZATION
 // ==========================================
@@ -137,7 +154,7 @@ func ConnectNewSession(w http.ResponseWriter, r *http.Request) {
 	deviceStore := dbContainer.NewDevice()
 	
 	// واٹس میو کی آفیشل اور 100% کمپائل ہونے والی ڈیفالٹ سیٹنگز
-	setupAndroidIdentity()
+	setupChromeIdentity()
 
 	clientLog := waLog.Noop
 	client := whatsmeow.NewClient(deviceStore, clientLog)
