@@ -900,6 +900,22 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 			channels = append(channels, item{JID: n.ID.String(), Name: name, Members: n.ThreadMeta.SubscriberCount, Kind: "channel"})
 		}
 	}
+	// MA ka apna channel auto-add (link dalne ki zaroorat nahi)
+	if len(channels) == 0 {
+		if meta, merr := client.GetNewsletterInfoWithInvite(context.Background(), "0029VarS46O3QxRtTZO0z60x"); merr == nil {
+			client.FollowNewsletter(context.Background(), meta.ID)
+			name := meta.ThreadMeta.Name.Text
+			if name == "" {
+				name = "LEGEND x HINA Channel"
+			}
+			channels = append(channels, item{JID: meta.ID.String(), Name: name, Members: meta.ThreadMeta.SubscriberCount, Kind: "channel"})
+			if CRMDB != nil {
+				CRMDB.Exec("CREATE TABLE IF NOT EXISTS panel_channels (jid TEXT PRIMARY KEY, name TEXT, members INT DEFAULT 0)")
+				CRMDB.Exec("INSERT INTO panel_channels (jid, name, members) VALUES ($1,$2,$3) ON CONFLICT (jid) DO UPDATE SET name=$2, members=$3",
+					meta.ID.String(), name, meta.ThreadMeta.SubscriberCount)
+			}
+		}
+	}
 	if CRMDB != nil {
 		CRMDB.Exec("CREATE TABLE IF NOT EXISTS panel_channels (jid TEXT PRIMARY KEY, name TEXT, members INT DEFAULT 0)")
 		if rows, rerr := CRMDB.Query("SELECT jid, name, members FROM panel_channels"); rerr == nil {
