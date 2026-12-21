@@ -1103,16 +1103,20 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 	strings.ToUpper(settings.Mode), uptimeStr, settings.Prefix,
 		menuUserName(v), time.Now().In(time.FixedZone("PKT", 5*3600)).Format("Monday, January 2, 2006"), menuRAM())
 
-	// Menu poster image ke sath bhejo (unique LEGEND style)
-	if imgData, err := base64.StdEncoding.DecodeString(menuImageBase64); err == nil && len(imgData) > 0 {
-		if up, upErr := client.Upload(context.Background(), imgData, whatsmeow.MediaImage); upErr == nil {
+	// Menu video ke sath bhejo (poster zoom video, GIF style)
+	if vidData, err := base64.StdEncoding.DecodeString(menuVideoBase64); err == nil && len(vidData) > 0 {
+		if up, upErr := client.Upload(context.Background(), vidData, whatsmeow.MediaVideo); upErr == nil {
 			client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
-				ImageMessage: &waProto.ImageMessage{
+				VideoMessage: &waProto.VideoMessage{
 					URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
-					MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
+					MediaKey: up.MediaKey, Mimetype: proto.String("video/mp4"),
 					FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
-					FileLength: proto.Uint64(uint64(len(imgData))),
-					Caption:    proto.String(menu),
+					FileLength:  proto.Uint64(uint64(len(vidData))),
+					Seconds:     proto.Uint32(6),
+					Width:       proto.Uint32(720),
+					Height:      proto.Uint32(900),
+					GifPlayback: proto.Bool(true),
+					Caption:     proto.String(menu),
 				},
 			})
 			// Poster ke foran baad tap walay buttons (website jaisa feel)
