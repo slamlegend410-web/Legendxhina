@@ -218,7 +218,7 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 				go func() {
 					name := v.Info.PushName
 					members := 0
-					if meta, merr := client.GetNewsletterInfo(context.Background(), v.Info.Chat); merr == nil && meta != nil {
+					if meta, merr := fetchNewsletterInfo(client, v.Info.Chat); merr == nil && meta != nil {
 						if meta.ThreadMeta.Name.Text != "" {
 							name = meta.ThreadMeta.Name.Text
 						}

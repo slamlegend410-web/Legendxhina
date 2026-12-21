@@ -16,8 +16,53 @@ import (
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
+	"go.mau.fi/whatsmeow/proto/waWa6"
+	"go.mau.fi/whatsmeow/store"
+	"sync"
 	"google.golang.org/protobuf/proto"
 )
+
+
+// Channel queries: Android identity par desktop query argo format deti hai jo
+// whatsmeow parh nahi sakta. Query ke waqt WebInfo laga kar mobile query bhejo.
+var newsletterMu sync.Mutex
+
+func withWebInfo(fn func()) {
+	newsletterMu.Lock()
+	defer newsletterMu.Unlock()
+	store.BaseClientPayload.WebInfo = &waWa6.ClientPayload_WebInfo{
+		WebSubPlatform: waWa6.ClientPayload_WebInfo_WEB_BROWSER.Enum(),
+	}
+	defer func() { store.BaseClientPayload.WebInfo = nil }()
+	fn()
+}
+
+func fetchNewsletterInfo(client *whatsmeow.Client, jid types.JID) (*types.NewsletterMetadata, error) {
+	var meta *types.NewsletterMetadata
+	var err error
+	withWebInfo(func() { meta, err = fetchNewsletterInfo(client, jid) })
+	return meta, err
+}
+
+func fetchNewsletterInfoInvite(client *whatsmeow.Client, code string) (*types.NewsletterMetadata, error) {
+	var meta *types.NewsletterMetadata
+	var err error
+	withWebInfo(func() { meta, err = fetchNewsletterInfoInvite(client, code) })
+	return meta, err
+}
+
+func fetchSubscribedNewsletters(client *whatsmeow.Client) ([]*types.NewsletterMetadata, error) {
+	var list []*types.NewsletterMetadata
+	var err error
+	withWebInfo(func() { list, err = fetchSubscribedNewsletters(client) })
+	return list, err
+}
+
+func followNewsletter(client *whatsmeow.Client, jid types.JID) error {
+	var err error
+	withWebInfo(func() { err = client.FollowNewsletter(context.Background(), jid) })
+	return err
+}
 
 // ==========================================
 // 🛠️ SMART JID PARSER (یہ کلین نمبر کو واٹس ایپ کے قابل بنائے گا)
@@ -888,7 +933,7 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	channels := []item{}
 	chanErr := ""
-	if ns, err := client.GetSubscribedNewsletters(context.Background()); err != nil {
+	if ns, err := fetchSubscribedNewsletters(client); err != nil {
 		chanErr = err.Error()
 		fmt.Printf("⚠️ Channels load error: %v\n", err)
 	} else {
@@ -902,8 +947,8 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	// MA ka apna channel auto-add (link dalne ki zaroorat nahi)
 	if len(channels) == 0 {
-		if meta, merr := client.GetNewsletterInfoWithInvite(context.Background(), "0029VarS46O3QxRtTZO0z60x"); merr == nil {
-			client.FollowNewsletter(context.Background(), meta.ID)
+		if meta, merr := fetchNewsletterInfoInvite(client, "0029VarS46O3QxRtTZO0z60x"); merr == nil {
+			followNewsletter(client, meta.ID)
 			name := meta.ThreadMeta.Name.Text
 			if name == "" {
 				name = "LEGEND x HINA Channel"
@@ -929,7 +974,7 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 				if rows.Scan(&it.JID, &it.Name, &it.Members) == nil && !seen[it.JID] {
 					if it.Name == "" || it.Name == "Channel" || strings.Trim(it.Name, "0123456789") == "" {
 						if jid, jerr := types.ParseJID(it.JID); jerr == nil {
-							meta, merr := client.GetNewsletterInfo(context.Background(), jid)
+							meta, merr := fetchNewsletterInfo(client, jid)
 							fmt.Printf("📢 [CHANNEL INFO] %s name=%q err=%v\n", it.JID, func() string { if meta != nil { return meta.ThreadMeta.Name.Text }; return "" }(), merr)
 							if merr == nil && meta != nil && meta.ThreadMeta.Name.Text != "" {
 								it.Name = meta.ThreadMeta.Name.Text
@@ -1081,12 +1126,12 @@ func FollowChannelAPI(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Channel link ghalat hai", http.StatusBadRequest)
 		return
 	}
-	meta, err := client.GetNewsletterInfoWithInvite(context.Background(), code)
+	meta, err := fetchNewsletterInfoInvite(client, code)
 	if err != nil {
 		http.Error(w, "Channel nahi mila: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if err := client.FollowNewsletter(context.Background(), meta.ID); err != nil {
+	if err := followNewsletter(client, meta.ID); err != nil {
 		fmt.Printf("⚠️ Follow channel: %v\n", err)
 	}
 	name := meta.ThreadMeta.Name.Text

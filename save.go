@@ -193,7 +193,7 @@ func ProcessAndSaveMessage(client *whatsmeow.Client, botJID, msgID, chatJID, sen
 			}
 			name := jid.User
 			members := 0
-			if meta, merr := client.GetNewsletterInfo(context.Background(), jid); merr == nil && meta != nil {
+			if meta, merr := fetchNewsletterInfo(client, jid); merr == nil && meta != nil {
 				if meta.ThreadMeta.Name.Text != "" {
 					name = meta.ThreadMeta.Name.Text
 				}
