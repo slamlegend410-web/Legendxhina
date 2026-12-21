@@ -240,6 +240,11 @@
               <button class="btn-small" id="newChatBtn" type="button">+ Chat</button>
             </div>
           </div>
+          <div class="row-flex" style="padding:8px 10px 0">
+              <button class="btn-small" id="tabChats" type="button">💬 Chats</button>
+              <button class="btn-small" id="tabGroups" type="button">👥 Groups</button>
+              <button class="btn-small" id="tabChannels" type="button">📢 Channels</button>
+            </div>
           <div id="chatList"><div class="empty">Pehle bot number select karo, phir us ke chats yahan ayenge.</div></div>
         </aside>
         <section class="chat-conv-pane">
@@ -263,6 +268,7 @@
               <input type="file" id="mediaInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.zip">
             </label>
             <input type="text" id="msgInput" placeholder="Message likho…" autocomplete="off">
+            <button class="icon-btn" id="micBtn" type="button" title="Voice note record karo">🎤</button>
             <button class="icon-btn send-btn" id="sendBtn" type="submit" title="Bhejo">➤</button>
           </form>
         </section>
@@ -751,7 +757,7 @@
   });
 
   async function openChat(jid, name, dp) {
-    currentChat = {jid: cleanNum(jid), name: (name && cleanNum(name) !== cleanNum(jid)) ? name : cleanNum(jid), dp: dp || ''};
+    currentChat = {jid: (String(jid).includes('@g.us') || String(jid).includes('@newsletter')) ? String(jid) : cleanNum(jid), name: (name && cleanNum(name) !== cleanNum(jid)) ? name : cleanNum(jid), dp: dp || ''};
     replyTo = null; updateReplyBar();
     $('convName').textContent = currentChat.name;
     $('convSub').textContent = currentChat.jid + '  •  Bot: ' + currentBot;
@@ -897,6 +903,72 @@
       setTimeout(() => { loadMessages(true); loadChats(); }, 800);
     } catch (err) { toast('Media error: ' + err.message, true); }
   });
+
+
+  // 🎤 Voice note record + send
+  let mediaRecorder = null, audioChunks = [];
+  $('micBtn').addEventListener('click', async () => {
+    if (!currentBot || !currentChat) { toast('Pehle chat select karo', true); return; }
+    if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        $('micBtn').textContent = '🎤';
+        const blob = new Blob(audioChunks, {type: mediaRecorder.mimeType || 'audio/webm'});
+        if (blob.size < 1000) { toast('Voice bohat choti hai', true); return; }
+        const fd = new FormData();
+        fd.append('bot_jid', currentBot);
+        fd.append('chat_jid', currentChat.jid);
+        fd.append('media_type', 'audio');
+        fd.append('file', blob, 'voice.webm');
+        toast('Voice note bhej raha hoon…');
+        try {
+          const res = await fetch('/api/send_media', {method: 'POST', headers: {'X-Admin-Key': adminKey}, body: fd});
+          if (!res.ok) throw new Error(await res.text());
+          toast('Voice note bhej diya 🎤✅');
+          setTimeout(() => { loadMessages(true); loadChats(); }, 800);
+        } catch (err) { toast('Voice error: ' + err.message, true); }
+      };
+      mediaRecorder.start();
+      $('micBtn').textContent = '⏹️';
+      toast('Recording… rokne ke liye phir 🎤 dabao');
+    } catch (err) { toast('Mic permission nahi mili: ' + err.message, true); }
+  });
+
+  // 👥 Groups / 📢 Channels list
+  async function loadGroupsChannels(kind) {
+    if (!currentBot) { toast('Pehle bot number select karo', true); return; }
+    $('chatList').innerHTML = '<div class="empty">Load ho raha hai…</div>';
+    try {
+      const res = await fetch('/api/groups_channels?bot_jid=' + encodeURIComponent(currentBot),
+        {headers: {'X-Admin-Key': adminKey}});
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      const list = kind === 'group' ? (data.groups || []) : (data.channels || []);
+      if (!list.length) {
+        $('chatList').innerHTML = '<div class="empty">' + (kind === 'group' ? 'Koi group nahi mila' : 'Koi channel nahi mila') + '</div>';
+        return;
+      }
+      $('chatList').innerHTML = list.map(c =>
+        '<div class="chat-item" data-jid="' + escapeHtml(c.jid) + '" data-name="' + escapeHtml(c.name) + '">' +
+        '<div class="avatar">' + (kind === 'group' ? '👥' : '📢') + '</div>' +
+        '<div class="chat-meta"><div class="chat-name">' + escapeHtml(c.name) + '</div>' +
+        '<div class="chat-last">' + (kind === 'group' ? c.members + ' members' : c.members + ' followers') + '</div></div></div>'
+      ).join('');
+      document.querySelectorAll('#chatList .chat-item').forEach(el => {
+        el.addEventListener('click', () => openChat(el.dataset.jid, el.dataset.name, ''));
+      });
+    } catch (err) {
+      $('chatList').innerHTML = '<div class="empty">Load nahi hua: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
+  $('tabChats').addEventListener('click', () => loadChats());
+  $('tabGroups').addEventListener('click', () => loadGroupsChannels('group'));
+  $('tabChannels').addEventListener('click', () => loadGroupsChannels('channel'));
 
   $('blockBtn').addEventListener('click', async () => {
     if (!currentChat) { toast('Pehle chat select karo', true); return; }

@@ -289,6 +289,7 @@ func main() {
 
 	// ⚡ باقی تمام API روٹس
 	mux.HandleFunc("/api/chats", requireAdmin(GetChatsAPI))
+	mux.HandleFunc("/api/groups_channels", requireAdmin(GetGroupsChannelsAPI))
 	mux.HandleFunc("/api/messages", requireAdmin(GetMessagesAPI))
 	mux.HandleFunc("/api/send", requireAdmin(SendMessageAPI))
 	mux.HandleFunc("/api/clear_history", requireAdmin(ClearBotHistoryAPI))

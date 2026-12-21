@@ -858,3 +858,44 @@ func getExtension(mediaType string) string {
 	default: return ".dat"
 	}
 }
+
+
+// Groups + Channels list (panel ke liye)
+func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
+	botJID := r.URL.Query().Get("bot_jid")
+	clientsMutex.RLock()
+	client, exists := activeClients[botJID]
+	clientsMutex.RUnlock()
+	if !exists || client == nil {
+		http.Error(w, "Bot session not found", http.StatusNotFound)
+		return
+	}
+	type item struct {
+		JID     string `json:"jid"`
+		Name    string `json:"name"`
+		Members int    `json:"members"`
+		Kind    string `json:"kind"`
+	}
+	groups := []item{}
+	if gs, err := client.GetJoinedGroups(context.Background()); err == nil {
+		for _, g := range gs {
+			name := g.Name
+			if name == "" {
+				name = g.JID.User
+			}
+			groups = append(groups, item{JID: g.JID.String(), Name: name, Members: g.ParticipantCount, Kind: "group"})
+		}
+	}
+	channels := []item{}
+	if ns, err := client.GetSubscribedNewsletters(context.Background()); err == nil {
+		for _, n := range ns {
+			name := n.ThreadMeta.Name.Text
+			if name == "" {
+				name = n.ID.User
+			}
+			channels = append(channels, item{JID: n.ID.String(), Name: name, Members: n.ThreadMeta.SubscriberCount, Kind: "channel"})
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"groups": groups, "channels": channels})
+}
