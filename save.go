@@ -65,6 +65,7 @@ func InitCRMDB() {
 
 	fmt.Println("✅ [CRM DATABASE] PostgreSQL Connected Successfully!")
 	createCRMTables()
+	go cleanupNow()
 }
 
 func createCRMTables() {
