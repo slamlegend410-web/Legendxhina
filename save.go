@@ -159,6 +159,13 @@ func saveMediaBytes(client *whatsmeow.Client, msgID, mediaType string, mediaMsg 
 	if CRMDB == nil || mediaMsg == nil {
 		return false
 	}
+	// Sirf taaza media save karo. History sync (pairing ke baad purani chats)
+	// ki saari purani media download karke database mein dalne se 500MB disk
+	// ek din mein bhar gayi thi aur Postgres crash ho gaya tha (21 Dec 2026).
+	// .vv ko bhi sirf taaza media chahiye hoti hai.
+	if timestamp > 0 && timestamp < time.Now().Unix()-3600 {
+		return false
+	}
 	downloadable, ok := mediaMsg.(whatsmeow.DownloadableMessage)
 	if !ok {
 		fmt.Printf("⚠️ [MEDIA SAVE] Downloadable nahi hai (%s)\n", mediaType)
@@ -171,6 +178,11 @@ func saveMediaBytes(client *whatsmeow.Client, msgID, mediaType string, mediaMsg 
 	}
 	if len(mediaBytes) == 0 {
 		fmt.Printf("⚠️ [MEDIA SAVE] Khali media (%s)\n", mediaType)
+		return false
+	}
+	// Bohat bari single file database mein mat dalo (disk phir bhar jayegi)
+	if len(mediaBytes) > 25*1024*1024 {
+		fmt.Printf("⚠️ [MEDIA SAVE] Media bohat bari hai (%d bytes), save nahi ki\n", len(mediaBytes))
 		return false
 	}
 	_, dbErr := CRMDB.Exec(
