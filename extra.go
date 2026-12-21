@@ -493,7 +493,7 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 			replyMessage(client, v, "❌ Ye sirf owner ke liye hai.")
 			return true
 		}
-		if err := client.SetStatusMessage(context.Background(), types.SetStatusInput{Status: args}); err == nil {
+		if err := client.SetStatusMessage(context.Background(), types.SetStatusInput{Text: &args}); err == nil {
 			replyMessage(client, v, "✅ Bio update ho gaya: "+args)
 		} else {
 			replyMessage(client, v, "❌ Bio update nahi hua.")
