@@ -1022,10 +1022,22 @@
         '<div class="chat-item" data-jid="' + escapeHtml(c.jid) + '" data-name="' + escapeHtml(c.name) + '">' +
         '<div class="avatar">' + (kind === 'group' ? '👥' : '📢') + '</div>' +
         '<div class="chat-meta"><div class="chat-name">' + escapeHtml(c.name) + '</div>' +
-        '<div class="chat-last">' + (kind === 'group' ? c.members + ' members' : c.members + ' followers') + '</div></div></div>'
+        '<div class="chat-last">' + (kind === 'group' ? c.members + ' members' : c.members + ' followers') + '</div></div>' +
+        (kind === 'channel' ? '<button class="btn-small" data-rename="' + escapeHtml(c.jid) + '">✏️</button>' : '') + '</div>'
       ).join('');
       document.querySelectorAll('#chatList .chat-item').forEach(el => {
         el.addEventListener('click', () => openChat(el.dataset.jid, el.dataset.name, ''));
+      });
+      document.querySelectorAll('#chatList [data-rename]').forEach(b => {
+        b.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const name = prompt('Channel ka asal naam likho:');
+          if (!name) return;
+          await fetch('/api/rename_channel', {method:'POST',
+            headers:{'Content-Type':'application/json','X-Admin-Key':adminKey},
+            body: JSON.stringify({jid: b.dataset.rename, name: name})});
+          loadGroupsChannels('channel');
+        });
       });
     } catch (err) {
       $('chatList').innerHTML = '<div class="empty">Load nahi hua: ' + escapeHtml(err.message) + '</div>';
