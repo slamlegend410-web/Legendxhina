@@ -1244,7 +1244,7 @@ func handlePair(client *whatsmeow.Client, v *events.Message, args string) {
 	}
 
 	// یہاں آفیشل اور گارنٹیڈ 'PairClientChrome' استعمال کیا گیا ہے جو کبھی ایرر نہیں دے گا
-	code, err := newClient.PairPhone(context.Background(), phone, true, whatsmeow.PairClientAndroid, "Chrome (Android)")
+	code, err := newClient.PairPhone(context.Background(), phone, true, whatsmeow.PairClientChrome, "Chrome (Ubuntu)")
 	if err != nil {
 		replyMessage(client, v, fmt.Sprintf("❌ Failed to get pairing code: %v", err))
 		react(client, v, "❌")
