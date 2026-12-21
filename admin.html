@@ -860,8 +860,15 @@
     return '<a href="' + url + '" target="_blank" rel="noopener" style="color:var(--gold2)">📎 ' + escapeHtml(t || 'file') + ' kholo</a><br>';
   }
 
+  let lastMsgSig = '';
   function renderMessages(msgs, scrollBottom) {
     const box = $('messagesBox');
+    // Voice/video chal raha ho to auto-refresh usay band na kare
+    const playing = box.querySelector('audio, video');
+    if (playing && !playing.paused && !playing.ended) return;
+    const sig = msgs.length + ':' + (msgs.length ? msgs[msgs.length - 1].msg_id : '');
+    if (!scrollBottom && sig === lastMsgSig) return;
+    lastMsgSig = sig;
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
     if (!msgs.length) {
       box.innerHTML = '<div class="empty">Is chat mein abhi koi message nahi.<br>Neechay se pehla message bhejo 👇</div>';
@@ -1162,7 +1169,10 @@
       if (!adminKey || $('dashboardView').classList.contains('hidden')) return;
       refreshActiveBots();
       if (currentBot && listMode === 'chats') loadChats();
-      if (currentBot && currentChat) loadMessages(false);
+      if (currentBot && currentChat) {
+        const playing = [...document.querySelectorAll('#messagesBox audio, #messagesBox video')].some(m => !m.paused && !m.ended);
+        if (!playing) loadMessages(false);
+      }
     }, 8000);
   }
   function stopChatPolling() { if (chatPollTimer) clearInterval(chatPollTimer); chatPollTimer = null; }
