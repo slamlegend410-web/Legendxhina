@@ -265,7 +265,7 @@ func main() {
 	InitCRMDB() 
 
 	// 3. سیشنز چلائیں
-	RunAllSessions()
+	go RunAllSessions()
 
 	// 🌐 CORS Middleware: یہ براؤزر کو ریکویسٹ الاؤ کرے گا
 	corsHandler := func(next http.Handler) http.Handler {

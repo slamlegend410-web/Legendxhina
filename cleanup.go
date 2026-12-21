@@ -33,7 +33,7 @@ func cleanupNow() {
 		return
 	}
 	// Pehli dafa foran saaf karo taake bhari hui disk khali ho
-	if res, err := CRMDB.Exec("DELETE FROM crm_media WHERE created_at < NOW() - INTERVAL '1 day'"); err == nil {
+	if res, err := CRMDB.Exec("DELETE FROM crm_media WHERE created_at < NOW() - INTERVAL '6 hours'"); err == nil {
 		n, _ := res.RowsAffected()
 		log.Printf("🧹 Startup cleanup: %d media files delete", n)
 	}
