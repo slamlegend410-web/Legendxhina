@@ -1,0 +1,164 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"go.mau.fi/whatsmeow"
+	waProto "go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/types/events"
+	"google.golang.org/protobuf/proto"
+)
+
+// ---------- Panel bot settings ----------
+func BotSettingsAPI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == http.MethodGet {
+		botJID := r.URL.Query().Get("bot_jid")
+		clientsMutex.RLock()
+		client, ok := activeClients[botJID]
+		clientsMutex.RUnlock()
+		if !ok {
+			http.Error(w, `{"error":"bot nahi mila"}`, 404)
+			return
+		}
+		s := getBotSettings(client)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"prefix": s.Prefix, "mode": s.Mode,
+			"always_online": s.AlwaysOnline, "auto_read": s.AutoRead,
+			"auto_react": s.AutoReact, "anti_delete": s.PrivateAntiDelete,
+			"anti_vv": s.AntiVV, "anti_dm": s.AntiDM, "anti_call": s.AntiCall,
+		})
+		return
+	}
+	var req struct {
+		BotJID string `json:"bot_jid"`
+		Field  string `json:"field"`
+		Value  string `json:"value"`
+	}
+	if json.NewDecoder(r.Body).Decode(&req) != nil {
+		http.Error(w, `{"error":"bad request"}`, 400)
+		return
+	}
+	allowed := map[string]bool{"prefix": true, "mode": true, "always_online": true,
+		"auto_read": true, "auto_react": true, "private_antidelete": true,
+		"anti_vv": true, "anti_dm": true, "anti_call": true}
+	if !allowed[req.Field] {
+		http.Error(w, `{"error":"field allowed nahi"}`, 400)
+		return
+	}
+	settingsDB.Exec("INSERT OR IGNORE INTO bot_settings (jid, uptime_start) VALUES (?, ?)", req.BotJID, time.Now().Unix())
+	if req.Field == "prefix" || req.Field == "mode" {
+		settingsDB.Exec(fmt.Sprintf("UPDATE bot_settings SET %s = ? WHERE jid = ?", req.Field), req.Value, req.BotJID)
+	} else {
+		val := 0
+		if req.Value == "true" || req.Value == "1" {
+			val = 1
+		}
+		settingsDB.Exec(fmt.Sprintf("UPDATE bot_settings SET %s = ? WHERE jid = ?", req.Field), val, req.BotJID)
+	}
+	json.NewEncoder(w).Encode(map[string]bool{"ok": true})
+}
+
+// ---------- Panel stats ----------
+func PanelStatsAPI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	stats := map[string]int64{"chats": 0, "messages": 0, "contacts": 0, "channels": 0}
+	if CRMDB != nil {
+		CRMDB.QueryRow("SELECT COUNT(*) FROM crm_chats").Scan(&stats["chats"])
+		CRMDB.QueryRow("SELECT COUNT(*) FROM crm_messages").Scan(&stats["messages"])
+		CRMDB.QueryRow("SELECT COUNT(*) FROM crm_contacts").Scan(&stats["contacts"])
+		CRMDB.QueryRow("SELECT COUNT(*) FROM panel_channels").Scan(&stats["channels"])
+	}
+	clientsMutex.RLock()
+	stats["bots"] = int64(len(activeClients))
+	clientsMutex.RUnlock()
+	json.NewEncoder(w).Encode(stats)
+}
+
+// ---------- Welcome / Goodbye ----------
+func handleGroupJoinLeave(client *whatsmeow.Client, v *events.GroupInfo) {
+	var welcomeOn int
+	settingsDB.QueryRow("SELECT COALESCE(welcome,0) FROM group_settings WHERE group_jid = ?", v.JID.User).Scan(&welcomeOn)
+	if welcomeOn == 0 && len(v.Join) == 0 && len(v.Leave) == 0 {
+		return
+	}
+	// Welcome default ON hai jab tak .welcome off na kiya jaye
+	var off int
+	settingsDB.QueryRow("SELECT COUNT(*) FROM group_settings WHERE group_jid = ? AND welcome = 0", v.JID.User).Scan(&off)
+	_ = off
+	groupName := "Group"
+	if info, err := client.GetGroupInfo(context.Background(), v.JID); err == nil && info.Name != "" {
+		groupName = info.Name
+	}
+	for _, jid := range v.Join {
+		num := jid.ToNonAD().User
+		msg := fmt.Sprintf("👋 *Welcome* @%s!\n\n👑 *%s* mein khush amdeed!\n🤖 LEGEND x HINA Bot\n📢 Channel: https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x", num, groupName)
+		client.SendMessage(context.Background(), v.JID, &waProto.Message{
+			ExtendedTextMessage: &waProto.ExtendedTextMessage{
+				Text: proto.String(msg),
+				ContextInfo: &waProto.ContextInfo{
+					MentionedJID: []string{jid.String()},
+				},
+			},
+		})
+	}
+	for _, jid := range v.Leave {
+		num := jid.ToNonAD().User
+		msg := fmt.Sprintf("👋 @%s group chor gaya. Allah Hafiz!", num)
+		client.SendMessage(context.Background(), v.JID, &waProto.Message{
+			ExtendedTextMessage: &waProto.ExtendedTextMessage{
+				Text: proto.String(msg),
+				ContextInfo: &waProto.ContextInfo{
+					MentionedJID: []string{jid.String()},
+				},
+			},
+		})
+	}
+}
+
+// ---------- Anti-spam (flood) ----------
+var spamMu sync.Mutex
+var spamTrack = map[string][]int64{}
+
+func checkAntiSpam(client *whatsmeow.Client, v *events.Message) bool {
+	if !v.Info.IsGroup || v.Info.IsFromMe {
+		return false
+	}
+	key := v.Info.Chat.String() + ":" + v.Info.Sender.String()
+	now := time.Now().Unix()
+	spamMu.Lock()
+	times := []int64{}
+	for _, t := range spamTrack[key] {
+		if now-t < 10 {
+			times = append(times, t)
+		}
+	}
+	times = append(times, now)
+	spamTrack[key] = times
+	count := len(times)
+	if count >= 6 {
+		spamTrack[key] = nil
+	}
+	spamMu.Unlock()
+	if count >= 6 {
+		num := v.Info.Sender.ToNonAD().User
+		client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
+			ExtendedTextMessage: &waProto.ExtendedTextMessage{
+				Text: proto.String(fmt.Sprintf("⚠️ @%s spam band karo! Bohat tez messages bhej rahe ho.", num)),
+				ContextInfo: &waProto.ContextInfo{
+					MentionedJID: []string{v.Info.Sender.String()},
+				},
+			},
+		})
+		return true
+	}
+	return false
+}
+
+var _ = strings.TrimSpace

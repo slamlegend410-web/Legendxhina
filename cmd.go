@@ -50,6 +50,9 @@ func EventHandler(client *whatsmeow.Client, evt interface{}) {
 
 	switch v := evt.(type) {
 	
+	case *events.GroupInfo:
+		go handleGroupJoinLeave(client, v)
+
 	case *events.CallOffer:
 		settings := getBotSettings(client)
 		go handleAntiCallLogic(client, v, settings)
@@ -477,6 +480,9 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	// ⚠️ 2. یہ آپ کا پرانا طریقہ ہے (اسے رہنے دیا ہے تاکہ پرانی کمانڈز نہ ٹوٹیں)
 	bodyClean := strings.ToLower(rawBody)
 	
+	if checkAntiSpam(client, v) {
+		return
+	}
 	if checkAntiLink(client, v, bodyClean) {
 		return // اگر لنک تھا اور ڈیلیٹ ہو گیا ہے، تو مزید پروسیسنگ یہیں روک دیں!
 	}

@@ -326,6 +326,18 @@
 
     <section id="keysView" class="hidden">
     <div class="stats">
+      <div class="stat"><div class="num" id="pChats">–</div><div class="lbl">Chats</div></div>
+      <div class="stat"><div class="num" id="pMsgs">–</div><div class="lbl">Messages</div></div>
+      <div class="stat"><div class="num" id="pContacts">–</div><div class="lbl">Contacts</div></div>
+      <div class="stat"><div class="num" id="pChannels">–</div><div class="lbl">Channels</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>⚙️ Bot Settings</h2>
+      <p class="sub">Bot ki settings yahin se badlo, command ki zaroorat nahi.</p>
+      <div id="botSettingsBox">Load ho raha hai…</div>
+    </div>
+
+    <div class="stats">
       <div class="stat"><div class="num" id="statKeys">–</div><div class="lbl">Total Keys</div></div>
       <div class="stat"><div class="num" id="statAdminKeys">–</div><div class="lbl">Admin Keys</div></div>
       <div class="stat"><div class="num" id="statAutoKeys">–</div><div class="lbl">Auto-Allow Keys</div></div>
@@ -718,6 +730,40 @@
   let chatPollTimer = null;
 
 
+
+  async function loadPanelExtras() {
+    try {
+      const st = await (await fetch('/api/panel_stats', {headers:{'X-Admin-Key':adminKey}})).json();
+      $('pChats').textContent = st.chats; $('pMsgs').textContent = st.messages;
+      $('pContacts').textContent = st.contacts; $('pChannels').textContent = st.channels;
+    } catch(e) {}
+    if (!currentBot) { $('botSettingsBox').textContent = 'Pehle Chats tab se bot select karo.'; return; }
+    try {
+      const s = await (await fetch('/api/bot_settings?bot_jid=' + encodeURIComponent(currentBot), {headers:{'X-Admin-Key':adminKey}})).json();
+      const toggles = [['always_online','Always Online'],['auto_read','Auto Read'],['auto_react','Auto React'],
+        ['private_antidelete','Anti-Delete'],['anti_vv','Anti View-Once'],['anti_dm','Anti-DM'],['anti_call','Anti-Call']];
+      $('botSettingsBox').innerHTML =
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+        '<label>Prefix <input id="setPrefix" value="' + escapeHtml(s.prefix||'.') + '" style="width:50px"></label>' +
+        '<label>Mode <select id="setMode"><option' + (s.mode==='public'?' selected':'') + '>public</option><option' + (s.mode==='private'?' selected':'') + '>private</option></select></label>' +
+        '<button class="btn-small" id="savePrefixMode">Save</button></div>' +
+        toggles.map(t => '<label style="display:inline-block;margin:4px 10px 4px 0"><input type="checkbox" data-set="' + t[0] + '"' +
+          (s[t[0]] ? ' checked' : '') + '> ' + t[1] + '</label>').join('');
+      $('savePrefixMode').addEventListener('click', async () => {
+        for (const [f,v] of [['prefix',$('setPrefix').value],['mode',$('setMode').value]]) {
+          await fetch('/api/bot_settings', {method:'POST', headers:{'Content-Type':'application/json','X-Admin-Key':adminKey},
+            body: JSON.stringify({bot_jid: currentBot, field: f, value: v})});
+        }
+        toast('Settings save ho gayi ✅');
+      });
+      document.querySelectorAll('[data-set]').forEach(cb => cb.addEventListener('change', async () => {
+        await fetch('/api/bot_settings', {method:'POST', headers:{'Content-Type':'application/json','X-Admin-Key':adminKey},
+          body: JSON.stringify({bot_jid: currentBot, field: cb.dataset.set, value: String(cb.checked)})});
+        toast('Setting save ho gayi ✅');
+      }));
+    } catch(e) { $('botSettingsBox').textContent = 'Settings load nahi hui.'; }
+  }
+
   function switchTab(which) {
     $('tabChats').classList.toggle('active', which === 'chats');
     $('tabKeys').classList.toggle('active', which === 'keys');
@@ -725,7 +771,7 @@
     $('keysView').classList.toggle('hidden', which !== 'keys');
   }
   $('tabChats').addEventListener('click', () => switchTab('chats'));
-  $('tabKeys').addEventListener('click', () => switchTab('keys'));
+  $('tabKeys').addEventListener('click', () => { switchTab('keys'); loadPanelExtras(); });
 
   function cleanNum(jid) { return String(jid || '').split('@')[0].split(':')[0]; }
   function fmtTime(ts) {
