@@ -887,7 +887,11 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	channels := []item{}
-	if ns, err := client.GetSubscribedNewsletters(context.Background()); err == nil {
+	chanErr := ""
+	if ns, err := client.GetSubscribedNewsletters(context.Background()); err != nil {
+		chanErr = err.Error()
+		fmt.Printf("⚠️ Channels load error: %v\n", err)
+	} else {
 		for _, n := range ns {
 			name := n.ThreadMeta.Name.Text
 			if name == "" {
@@ -897,7 +901,7 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{"groups": groups, "channels": channels})
+	json.NewEncoder(w).Encode(map[string]interface{}{"groups": groups, "channels": channels, "channels_error": chanErr})
 }
 
 

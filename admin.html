@@ -577,7 +577,8 @@
       box.innerHTML = '<div class="empty">Abhi koi key nahi hai. Pehli key left side se banao. 🔑</div>';
       return;
     }
-    if (!list.length) {
+    if (!list.length && kind === 'channel' && data.channels_error) { $('chatList').innerHTML = '<div class="empty">Channel load error: ' + escapeHtml(data.channels_error) + '<br>Bot ko WhatsApp se dobara connect karke try karo.</div>'; return; }
+      if (!list.length) {
       box.innerHTML = '<div class="empty">Is search se koi key nahi mili.</div>';
       return;
     }
