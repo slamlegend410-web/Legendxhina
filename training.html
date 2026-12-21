@@ -126,7 +126,7 @@ async function doPair(){
  try{
    const r=await fetch('/pair?phone='+encodeURIComponent(num));
    const txt=(await r.text()).trim();
-   if(!r.ok||!txt||txt.length>20)throw new Error(txt);
+   if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(txt))throw new Error(txt);
    out.textContent=txt;help.textContent=T[LANG].help;document.getElementById('copyBtn').style.display='inline-block';
  }catch(e){out.textContent='';help.textContent=T[LANG].err;}
 }
