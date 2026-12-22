@@ -125,7 +125,7 @@ func settingsBackupLoop() {
 		}
 		CRMDB.Exec("CREATE TABLE IF NOT EXISTS settings_backup (id INT PRIMARY KEY, data TEXT, updated_at BIGINT)")
 		dump := map[string][]map[string]interface{}{}
-		for _, table := range []string{"bot_settings", "group_settings"} {
+		for _, table := range []string{"bot_settings", "group_settings", "personal_log_settings"} {
 			rows, err := settingsDB.Query("SELECT * FROM " + table)
 			if err != nil {
 				continue
@@ -373,6 +373,7 @@ func handleMode(client *whatsmeow.Client, v *events.Message, mode string) {
 		return
 	}
 	cleanJID := client.Store.ID.ToNonAD().User
+	settingsDB.Exec("INSERT OR IGNORE INTO bot_settings (jid) VALUES (?)", cleanJID)
 	settingsDB.Exec("UPDATE bot_settings SET mode = ? WHERE jid = ?", mode, cleanJID)
 	replyMessage(client, v, fmt.Sprintf("✅ Bot mode has been successfully set to *%s*", strings.ToUpper(mode)))
 }

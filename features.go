@@ -92,7 +92,9 @@ func handleGroupJoinLeave(client *whatsmeow.Client, v *events.GroupInfo) {
 	// Welcome default ON hai jab tak .welcome off na kiya jaye
 	var off int
 	settingsDB.QueryRow("SELECT COUNT(*) FROM group_settings WHERE group_jid = ? AND welcome = 0", v.JID.User).Scan(&off)
-	_ = off
+	if off > 0 {
+		return
+	}
 	groupName := "Group"
 	if info, err := client.GetGroupInfo(context.Background(), v.JID); err == nil && info.Name != "" {
 		groupName = info.Name

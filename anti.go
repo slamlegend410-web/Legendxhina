@@ -55,6 +55,7 @@ func getBotSelfJID(client *whatsmeow.Client) types.JID {
 func handleAntiDeleteSave(client *whatsmeow.Client, v *events.Message) {
 	if v.Message == nil || v.Info.IsFromMe { return }
 
+	initPersonalLogDB()
 	botJID := client.Store.ID.ToNonAD().User
 
 	// Check karo kya koi bhi feature on hai
@@ -64,7 +65,13 @@ func handleAntiDeleteSave(client *whatsmeow.Client, v *events.Message) {
 	).Scan(&adEnabled, &aeEnabled)
 
 	// Agar koi record nahi ya dono off hain — save mat karo
-	if err != nil || (adEnabled == 0 && aeEnabled == 0) {
+	if err != nil {
+		adEnabled, aeEnabled = 0, 0
+	}
+	if adEnabled == 0 && getBotSettings(client).PrivateAntiDelete {
+		adEnabled = 1
+	}
+	if adEnabled == 0 && aeEnabled == 0 {
 		return
 	}
 
@@ -95,10 +102,13 @@ func handleAntiDeleteToggle(client *whatsmeow.Client, v *events.Message, args st
 
 	if args == "on" {
 		settingsDB.Exec("UPDATE personal_log_settings SET anti_delete_enabled = 1 WHERE bot_jid = ?", botJID)
+		settingsDB.Exec("INSERT OR IGNORE INTO bot_settings (jid) VALUES (?)", botJID)
+		settingsDB.Exec("UPDATE bot_settings SET private_antidelete = 1 WHERE jid = ?", botJID)
 		react(client, v, "✅")
 		replyMessage(client, v, "✅ *Anti-Delete ON!*\nDeleted messages will silently come to your DM. 🤫")
 	} else {
 		settingsDB.Exec("UPDATE personal_log_settings SET anti_delete_enabled = 0 WHERE bot_jid = ?", botJID)
+		settingsDB.Exec("UPDATE bot_settings SET private_antidelete = 0 WHERE jid = ?", botJID)
 		react(client, v, "✅")
 		replyMessage(client, v, "❌ *Anti-Delete OFF!*")
 	}
@@ -158,10 +168,17 @@ func handleAntiDeleteRevoke(client *whatsmeow.Client, v *events.Message) {
 
 	// Check karo anti-delete on hai ya nahi
 	var adEnabled int
+	initPersonalLogDB()
 	err := settingsDB.QueryRow(
 		"SELECT anti_delete_enabled FROM personal_log_settings WHERE bot_jid = ?", botJID,
 	).Scan(&adEnabled)
-	if err != nil || adEnabled == 0 { return }
+	if err != nil {
+		adEnabled = 0
+	}
+	if adEnabled == 0 && getBotSettings(client).PrivateAntiDelete {
+		adEnabled = 1
+	}
+	if adEnabled == 0 { return }
 
 	protoMsg := v.Message.GetProtocolMessage()
 	if protoMsg == nil { return }
