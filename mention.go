@@ -77,12 +77,17 @@ func checkMentionVoice(client *whatsmeow.Client, v *events.Message) {
 	}
 	mentioned := false
 	for _, j := range getMentionedJIDs(v) {
-		user := strings.Split(strings.Split(j, "@")[0], ":")[0]
-		if user == client.Store.ID.User {
+		// Mention phone number (@s.whatsapp.net) ya hidden ID (@lid) dono mein aa sakta hai.
+		// LID ho to pehle asli number mein badlo, warna match kabhi nahi hoga.
+		parsed, err := types.ParseJID(j)
+		if err != nil {
+			continue
+		}
+		resolved := resolveLIDToPN(client, parsed.ToNonAD())
+		if resolved.User == client.Store.ID.ToNonAD().User {
 			mentioned = true
 			break
 		}
-		// LID mention bhi check karo
 	}
 	if !mentioned || CRMDB == nil {
 		return
