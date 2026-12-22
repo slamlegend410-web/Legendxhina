@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"os/exec"
 	"time"
 
 	"go.mau.fi/whatsmeow"
@@ -98,6 +100,10 @@ func checkMentionVoice(client *whatsmeow.Client, v *events.Message) {
 	if err != nil || len(data) == 0 {
 		return
 	}
+	converted := convertToOpus(data)
+	if len(converted) > 0 {
+		data = converted
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	up, err := client.Upload(ctx, data, whatsmeow.MediaAudio)
@@ -125,4 +131,14 @@ func checkMentionVoice(client *whatsmeow.Client, v *events.Message) {
 	}}
 	client.SendMessage(ctx, v.Info.Chat, msg)
 	_ = types.MessageID("")
+}
+
+func convertToOpus(data []byte) []byte {
+	cmd := exec.Command("ffmpeg", "-y", "-i", "pipe:0", "-c:a", "libopus", "-b:a", "32k", "-ac", "1", "-ar", "24000", "-f", "ogg", "pipe:1")
+	cmd.Stdin = bytes.NewReader(data)
+	out, err := cmd.Output()
+	if err != nil {
+		return nil
+	}
+	return out
 }
