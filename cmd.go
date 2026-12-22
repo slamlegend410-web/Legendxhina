@@ -499,13 +499,13 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	}
 
 	// 🎯 3. جادو یہاں ہے: میسج کو 2 حصوں میں توڑ لیا (کمانڈ اور لنک)
-	command := ""
+	_ = ""
 	rawArgs := ""
 	
 	parts := strings.SplitN(rawBody, " ", 2) // سپیس کی بنیاد پر دو ٹکڑے کیے
 	if len(parts) > 0 {
 		// کمانڈ کو ہم نے چھوٹا کر دیا (تاکہ .tt ہو یا .TT، دونوں چلیں)
-		command = strings.ToLower(parts[0]) 
+		_ = strings.ToLower(parts[0]) 
 	}
 	if len(parts) > 1 {
 		// آگے والا حصہ (جیسے ٹک ٹاک کا لنک) بالکل اپنی اصلی حالت میں محفوظ ہے!
