@@ -107,7 +107,7 @@ func processAndSendAI(client *whatsmeow.Client, v *events.Message, session AISes
 	if apiKey == "" {
 		// Free AI fallback (koi key nahi chahiye)
 		last := session.Messages[len(session.Messages)-1].Content
-		aiURL := "https://gen.pollinations.ai/text/" + url.PathEscape(last)
+		aiURL := "https://text.pollinations.ai/" + url.PathEscape(last)
 		httpClient := &http.Client{Timeout: 60 * time.Second}
 		resp, err := httpClient.Get(aiURL)
 		if err != nil {

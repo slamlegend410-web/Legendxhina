@@ -491,6 +491,9 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		}
 		return
 	}
+	if checkAntiMedia(client, v) {
+		return
+	}
 	if checkAntiLink(client, v, bodyClean) {
 		return // اگر لنک تھا اور ڈیلیٹ ہو گیا ہے، تو مزید پروسیسنگ یہیں روک دیں!
 	}
@@ -633,7 +636,18 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	if len(words) == 0 { return }
 
 	cmd := strings.ToLower(words[0])
-	fullArgs := strings.TrimSpace(strings.Join(words[1:], " "))
+	// Args original case mein rakho (URLs, .fancy, .echo, AI sawal case-sensitive hain)
+	rawWithoutPrefix := rawBody
+	if hasSuperPrefix {
+		rawWithoutPrefix = strings.TrimPrefix(rawBody, "#")
+	} else {
+		rawWithoutPrefix = strings.TrimPrefix(rawBody, settings.Prefix)
+	}
+	rawWords := strings.Fields(rawWithoutPrefix)
+	fullArgs := ""
+	if len(rawWords) > 1 {
+		fullArgs = strings.TrimSpace(strings.Join(rawWords[1:], " "))
+	}
 
 	switch cmd {
     
@@ -874,9 +888,12 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		if !userIsOwner { react(client, v, "❌"); return }
 		go handleAntiDeleteToggle(client, v, fullArgs)
     
-	case "remini", "removebg":
+	case "remini":
+		react(client, v, "✨")
+		go handleRemini(client, v)
+	case "removebg":
 		react(client, v, "⏳")
-		replyMessage(client, v, "⚠️ *Premium Feature:*\nThis feature requires a dedicated API Key. It will be unlocked in the next update by HINA x LEGEND!")
+		replyMessage(client, v, "⚠️ *RemoveBG* ke liye dedicated API key chahiye, abhi available nahi hai. `.remini` use karo image enhance ke liye.")
 		
     case "rvc", "vc":
 		react(client, v, "🎙️")
@@ -902,7 +919,7 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	case "fb", "facebook", "ig", "insta", "instagram", "tw", "x", "twitter", "pin", "pinterest", "threads", "snap", "snapchat", "reddit", "dm", "dailymotion", "vimeo", "rumble", "bilibili", "douyin", "kwai", "bitchute", "sc", "soundcloud", "spotify", "apple", "applemusic", "deezer", "tidal", "mixcloud", "napster", "bandcamp", "imgur", "giphy", "flickr", "9gag", "ifunny":
 		react(client, v, "🪩")
 		// fullArgs کی جگہ rawArgs اور cmd کی جگہ command آ گیا ہے
-		go handleUniversalDownload(client, v, rawArgs, command)
+		go handleUniversalDownload(client, v, rawArgs, cmd)
 
 	case "tt", "tiktok":
 		react(client, v, "📱")
@@ -945,7 +962,11 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		go handleAICommand(client, v, fullArgs, cmd)
 	default:
 		// Mini-bot wali extra commands
-		go handleExtraCommand(client, v, cmd, fullArgs, settings)
+		go func() {
+			if !handleExtraCommand(client, v, cmd, fullArgs, settings) {
+				replyMessage(client, v, "❌ Ye command nahi mili: `"+settings.Prefix+cmd+"`\nSaari commands ke liye `"+settings.Prefix+"menu` likho.")
+			}
+		}()
 	}
 }
 

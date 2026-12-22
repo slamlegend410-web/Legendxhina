@@ -282,8 +282,11 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 			return true
 		}
 		target := strings.TrimSpace(strings.ReplaceAll(args, "@", ""))
+		if ext := v.Message.GetExtendedTextMessage(); ext != nil && ext.ContextInfo != nil && len(ext.ContextInfo.MentionedJID) > 0 {
+			target = strings.Split(ext.ContextInfo.MentionedJID[0], "@")[0]
+		}
 		if target == "" {
-			replyMessage(client, v, "⚠️ Example: `.warn 923001234567`")
+			replyMessage(client, v, "⚠️ Example: `.warn @user` ya `.warn 923001234567`")
 			return true
 		}
 		key := v.Info.Chat.String() + ":" + target
@@ -339,16 +342,29 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 			replyMessage(client, v, "🎵 Example: `.lyrics song name`")
 			return true
 		}
-		txt := httpGetText("https://api.lyrics.ovh/v1/" + url.PathEscape(args))
-		var l struct{ Lyrics string }
-		if json.Unmarshal([]byte(txt), &l) == nil && l.Lyrics != "" {
-			lyr := l.Lyrics
+		txt := httpGetText("https://lrclib.net/api/search?q=" + url.QueryEscape(args))
+		var lr []struct {
+			PlainLyrics string `json:"plainLyrics"`
+			TrackName   string `json:"trackName"`
+			ArtistName  string `json:"artistName"`
+		}
+		lyricsText := ""
+		if json.Unmarshal([]byte(txt), &lr) == nil {
+			for _, r := range lr {
+				if r.PlainLyrics != "" {
+					lyricsText = r.PlainLyrics
+					break
+				}
+			}
+		}
+		if lyricsText != "" {
+			lyr := lyricsText
 			if len(lyr) > 3000 {
 				lyr = lyr[:3000] + "..."
 			}
 			replyMessage(client, v, "🎵 *Lyrics: "+args+"*\n\n"+lyr)
 		} else {
-			replyMessage(client, v, "❌ Lyrics nahi mile. Artist + song likho, maslan `.lyrics Atif Aslam Tajdar`")
+			replyMessage(client, v, "❌ Lyrics nahi mile. Song ka naam sahi likho, maslan `.lyrics Yellow Coldplay`")
 		}
 	case "prayertime", "namaz":
 		city := args

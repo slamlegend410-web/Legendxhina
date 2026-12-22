@@ -99,6 +99,15 @@ func initSettingsDB() {
 		PRIMARY KEY (bot_jid, chat_jid)
 	);`
 	settingsDB.Exec(createGroupTableQuery)
+	// group.go wale columns bhi isi table mein (schema conflict fix:
+	// pehle group_jid/antilink/welcome columns thay hi nahi, toggle silent fail hota tha)
+	addColumnSafe("group_settings", "group_jid", "TEXT")
+	addColumnSafe("group_settings", "antilink", "BOOLEAN DEFAULT 0")
+	addColumnSafe("group_settings", "antipic", "BOOLEAN DEFAULT 0")
+	addColumnSafe("group_settings", "antivideo", "BOOLEAN DEFAULT 0")
+	addColumnSafe("group_settings", "antisticker", "BOOLEAN DEFAULT 0")
+	addColumnSafe("group_settings", "welcome", "BOOLEAN DEFAULT 0")
+	addColumnSafe("group_settings", "antidelete", "BOOLEAN DEFAULT 0")
 
 	// 4. آٹو کلین اپ (24 گھنٹے پرانے میسجز ڈیلیٹ کرنے کے لیے)
 	go func() {
@@ -210,7 +219,7 @@ func getBotSettings(client *whatsmeow.Client) BotSettings {
 	var settings BotSettings
 	
 	// 🌟 FIX: SELECT کیوری میں anti_chat کا اضافہ کر دیا گیا ہے
-	err := settingsDB.QueryRow("SELECT prefix, mode, uptime_start, always_online, auto_read, auto_react, auto_status, status_react, private_antidelete, anti_vv, anti_dm, anti_chat FROM bot_settings WHERE jid = ?", cleanJID).Scan(
+	err := settingsDB.QueryRow("SELECT COALESCE(prefix,'.'), COALESCE(mode,'public'), COALESCE(uptime_start,0), COALESCE(always_online,0), COALESCE(auto_read,0), COALESCE(auto_react,0), COALESCE(auto_status,0), COALESCE(status_react,0), COALESCE(private_antidelete,0), COALESCE(anti_vv,0), COALESCE(anti_dm,0), COALESCE(anti_chat,0), COALESCE(anti_call,0) FROM bot_settings WHERE jid = ?", cleanJID).Scan(
 		&settings.Prefix, 
 		&settings.Mode, 
 		&settings.UptimeStart, 
@@ -222,9 +231,16 @@ func getBotSettings(client *whatsmeow.Client) BotSettings {
 		&settings.PrivateAntiDelete,
 		&settings.AntiVV,
 		&settings.AntiDM,
-		&settings.AntiChat, // 👈 نیا ویری ایبل یہاں آئے گا
+		&settings.AntiChat,
+		&settings.AntiCall,
 	)
 	
+	if settings.Prefix == "" {
+		settings.Prefix = "."
+	}
+	if settings.Mode == "" {
+		settings.Mode = "public"
+	}
 	if err == sql.ErrNoRows {
 		now := time.Now().Unix()
 		// اگر نیا یوزر ہے تو ڈیفالٹ سیٹنگز انسرٹ کریں

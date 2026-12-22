@@ -120,10 +120,10 @@ func downloadViaAPI(client *whatsmeow.Client, v *events.Message, targetUrl, reso
 
 	// 🔄 FALLBACK LOGIC -> Goes to Tier 2 (downloadAndSend)
 	executeFallback := func() {
-		stopAnim() 
+		stopAnim()
 		mode := "video"
 		if isAudio { mode = "audio" }
-		downloadAndSend(client, v, targetUrl, mode)
+		downloadAndSend(client, v, targetUrl, mode, resolution)
 	}
 
 
@@ -134,138 +134,21 @@ func downloadViaAPI(client *whatsmeow.Client, v *events.Message, targetUrl, reso
 }
 
 
-// 2️⃣ TIER 2: INTERNAL SCRAPER FUNCTION
+// 2️⃣ TIER 2: seedha yt-dlp (vidssave API dead hai — TT/YT dono par analyze_failed)
 func downloadAndSend(client *whatsmeow.Client, v *events.Message, targetUrl, mode string, optionalFormat ...string) {
-	// ==========================================
-	// 🌀 DYNAMIC REACTION ANIMATION (Loading State)
-	// ==========================================
-	
 	if !strings.Contains(targetUrl, "http") {
-		replyMessage(client, v, "⚠️(Please provide a valid link)")
+		replyMessage(client, v, "⚠️ Please provide a valid link.")
 		return
 	}
-	
-	doneAnim := make(chan bool)
-	animating := true
-
-	stopAnim := func() {
-		if animating {
-			close(doneAnim)
-			animating = false
-		}
+	resolution := ""
+	if len(optionalFormat) > 0 {
+		resolution = optionalFormat[0]
 	}
-	defer stopAnim() 
-
-	go func() {
-		ticker := time.NewTicker(1 * time.Second)
-		defer ticker.Stop()
-		emojis := []string{"⏳", "⏬", "📥", "🔄", "⬇️"}
-		i := 0
-		for {
-			select {
-			case <-doneAnim:
-				return 
-			case <-ticker.C:
-				react(client, v, emojis[i%len(emojis)])
-				i++
-			}
-		}
-	}()
-	// ==========================================
-
-	isAudio := mode == "audio"
-
-	// 🔄 FALLBACK LOGIC -> Goes to Tier 3 (yt-dlp)
-	fallbackToYtDlp := func() {
-		stopAnim()
-		fmt.Printf("🔄 Falling back to Tier-3 (yt-dlp)...\n")
-		downloadViaYtDlp(client, v, targetUrl, isAudio)
-	}
-
-	fmt.Printf("\n📥 [INTERNAL SCRAPER] Sending raw link: %s\n", targetUrl) 
-	
-	title, downloadURL, err := extractVidsSaveURL(targetUrl, mode)
-	
-	if err != nil || downloadURL == "" {
-		fmt.Printf("\n========================================\n")
-		fmt.Printf("❌ [EXTRACTION ERROR IN downloadAndSend]\n")
-		fmt.Printf("👉 Input URL: %s\n", targetUrl)
-		fmt.Printf("👉 Error: %v\n", err)
-		fmt.Printf("👉 Result URL: '%s'\n", downloadURL)
-		fmt.Printf("========================================\n\n")
-
-		// 🔴 یوزر کو رپلائی دینے کی بجائے اب یہ Tier 3 پر جائے گا
-		fallbackToYtDlp()
-		return
-	}
-
-	httpClient := &http.Client{Timeout: 5 * time.Minute}
-
-	fmt.Printf("🌐 [STREAMING] Downloading from: %s\n", downloadURL)
-	fileResp, err := httpClient.Get(downloadURL)
-	if err != nil { 
-		fmt.Printf("❌ [STREAM ERROR]: %v\n", err)
-		fallbackToYtDlp()
-		return 
-	}
-	defer fileResp.Body.Close()
-
-	ext := ".mp4"
-	if isAudio { ext = ".m4a" }
-	tempFileName := fmt.Sprintf("./data/temp_%d%s", time.Now().UnixNano(), ext)
-	
-	outFile, err := os.Create(tempFileName)
-	if err != nil { fallbackToYtDlp(); return }
-	
-	_, err = io.Copy(outFile, fileResp.Body)
-	outFile.Close()
-
-	if err != nil { 
-		os.Remove(tempFileName)
-		fmt.Printf("❌ [SAVE ERROR]: %v\n", err)
-		fallbackToYtDlp()
-		return 
-	}
-
-	defer os.Remove(tempFileName)
-
-	fileInfo, err := os.Stat(tempFileName)
-	if err != nil { fallbackToYtDlp(); return }
-	
-	fileSize := fileInfo.Size()
-	fmt.Printf("✅ [DOWNLOADED] File Size: %.2f MB\n", float64(fileSize)/(1024*1024))
-
-	var filesToSend []string
-	stopAnim()
-
-	if fileSize > int64(MaxWhatsAppSize) && !isAudio {
-		react(client, v, "✂️") 
-		parts, err := splitVideoSmart(tempFileName, SafeMarginMB)
-		if err != nil || len(parts) == 0 {
-			filesToSend = append(filesToSend, tempFileName)
-		} else {
-			filesToSend = parts
-		}
-	} else {
-		filesToSend = append(filesToSend, tempFileName)
-	}
-
-	react(client, v, "📤")
-
-	for i, filePath := range filesToSend {
-		uploadAndSendFile(client, v, filePath, title, isAudio, i+1, len(filesToSend))
-		if filePath != tempFileName {
-			os.Remove(filePath)
-		}
-	}
-
-	react(client, v, "✅")
-	fmt.Printf("🎉 [COMPLETED] Successfully sent to user.\n")
+	downloadViaYtDlp(client, v, targetUrl, mode == "audio", resolution)
 }
 
-
 // 3️⃣ TIER 3: YT-DLP FALLBACK (NEW FUNCTION)
-func downloadViaYtDlp(client *whatsmeow.Client, v *events.Message, targetUrl string, isAudio bool) {
+func downloadViaYtDlp(client *whatsmeow.Client, v *events.Message, targetUrl string, isAudio bool, resolution ...string) {
 	// ==========================================
 	// 🌀 DYNAMIC REACTION ANIMATION
 	// ==========================================
@@ -301,31 +184,41 @@ func downloadViaYtDlp(client *whatsmeow.Client, v *events.Message, targetUrl str
 	fileID := fmt.Sprintf("ytdlp_%d", time.Now().UnixNano())
 	outputTemplate := fmt.Sprintf("./data/%s.%%(ext)s", fileID)
 
-	formatArgs := "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best"
+	height := "720"
+	if len(resolution) > 0 {
+		switch strings.TrimSuffix(resolution[0], "p") {
+		case "144", "240", "360", "480", "720", "1080":
+			height = strings.TrimSuffix(resolution[0], "p")
+		}
+	}
+	formatArgs := "bv*[height<=" + height + "][ext=mp4]+ba[ext=m4a]/b[height<=" + height + "][ext=mp4]/bv*[height<=" + height + "]+ba/b[ext=mp4]/b"
 	if isAudio {
-		formatArgs = "bestaudio/best"
+		formatArgs = "ba[ext=m4a]/ba/b"
 	}
 
 	// yt-dlp command setup (Android Spoofing)
-	cmd := exec.Command("yt-dlp",
-		targetUrl,
+	os.MkdirAll("./data", 0755)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	args := []string{
+		"--no-playlist", "--no-warnings", "--restrict-filenames",
 		"--user-agent", "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36",
-		"--add-header", `Sec-CH-UA-Platform: "Android"`,
-		"--add-header", "Sec-CH-UA-Mobile: ?1",
-		"--add-header", "Accept-Language: en-US,en;q=0.9",
-		"--extractor-args", "youtube:player_client=android",
+		"--extractor-args", "youtube:player_client=android,web",
 		"--format", formatArgs,
+		"--merge-output-format", "mp4",
 		"--output", outputTemplate,
-	)
-
+		targetUrl,
+	}
+	if isAudio {
+		args = append([]string{"--extract-audio", "--audio-format", "mp3"}, args...)
+	}
+	cmd := exec.CommandContext(ctx, "yt-dlp", args...)
 	fmt.Printf("🚀 [YT-DLP] Executing command for URL: %s\n", targetUrl)
-	err := cmd.Run()
-
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		stopAnim()
-		fmt.Printf("❌ [YT-DLP ERROR]: %v\n", err)
-		// 🔴 FINAL FAILURE: یوزر کو صرف یہاں ایرر میسج جائے گا
-		replyMessage(client, v, "❌ *Download Failed:* System could not process this link.")
+		fmt.Printf("❌ [YT-DLP ERROR]: %v\n%s\n", err, string(out))
+		replyMessage(client, v, "❌ *Download Failed:* Link private/blocked hai ya platform ne rok diya. Dusra link try karo.")
 		react(client, v, "❌")
 		return
 	}
@@ -525,11 +418,11 @@ func splitVideoSmart(inputPath string, targetMB float64) ([]string, error) {
 // 📺 YOUTUBE SEARCH MENU (.yts)
 // ==========================================
 func handleYTS(client *whatsmeow.Client, v *events.Message, query string) {
-	if query == "" { return }
+	if query == "" { replyMessage(client, v, "❌ Example: `.yts atif aslam song`"); return }
 	react(client, v, "🔍")
 
 	// CombinedOutput یوز کر رہے ہیں تاکہ ایرر بھی پکڑ سکیں
-	cmd := exec.Command("yt-dlp", "ytsearch5:"+query, "--flat-playlist", "--print", "%(title)s|||%(id)s")
+	cmd := exec.CommandContext(context.Background(), "yt-dlp", "--no-warnings", "ytsearch5:"+query, "--flat-playlist", "--print", "%(title)s|||%(id)s")
 	out, err := cmd.CombinedOutput()
 	
 	if err != nil { 
@@ -576,11 +469,11 @@ func handleYTS(client *whatsmeow.Client, v *events.Message, query string) {
 // 🎬 COMMAND: .video (Direct Video Search & Download)
 // ==========================================
 func handleVideoSearch(client *whatsmeow.Client, v *events.Message, query string) {
-	if query == "" { return }
+	if query == "" { replyMessage(client, v, "❌ Example: `.video atif aslam song`"); return }
 	react(client, v, "🔍")
 
 	// ہم نے --get-id کی جگہ وہی لاجک استعمال کی ہے جو handleYTS میں کام کر رہی ہے
-	cmd := exec.Command("yt-dlp", "ytsearch1:"+query, "--flat-playlist", "--print", "id")
+	cmd := exec.Command("yt-dlp", "--no-warnings", "ytsearch1:"+query, "--flat-playlist", "--print", "id")
 	out, err := cmd.CombinedOutput()
 	
 	if err != nil {
@@ -612,11 +505,11 @@ func handleVideoSearch(client *whatsmeow.Client, v *events.Message, query string
 // 🎵 COMMAND: .play (Direct Audio Search & Download)
 // ==========================================
 func handlePlayMusic(client *whatsmeow.Client, v *events.Message, query string) {
-	if query == "" { return }
+	if query == "" { replyMessage(client, v, "❌ Example: `.play atif aslam song`"); return }
 	react(client, v, "🔍")
 
 	// یہاں بھی ہم نے --get-id کو ہٹا کر --print id کر دیا ہے
-	cmd := exec.Command("yt-dlp", "ytsearch1:"+query, "--flat-playlist", "--print", "id")
+	cmd := exec.Command("yt-dlp", "--no-warnings", "ytsearch1:"+query, "--flat-playlist", "--print", "id")
 	out, err := cmd.CombinedOutput()
 	
 	if err != nil {
@@ -647,7 +540,7 @@ func handlePlayMusic(client *whatsmeow.Client, v *events.Message, query string) 
 // 🔗 HANDLE DIRECT YT LINK (اب یہ مینو دکھائے گا)
 // ==========================================
 func handleYTDirect(client *whatsmeow.Client, v *events.Message, ytUrl string) {
-	if ytUrl == "" { return }
+	if ytUrl == "" || !strings.Contains(ytUrl, "http") { replyMessage(client, v, "❌ Example: `.yt https://youtu.be/xxxx`"); return }
 	// ڈائریکٹ ڈاؤن لوڈ کے بجائے اب یہ کوالٹی والا مینو کال کرے گا
 	handleYTQualityMenu(client, v, ytUrl)
 }
@@ -733,20 +626,23 @@ func HandleMenuReplies(client *whatsmeow.Client, v *events.Message, bodyClean st
 // 🎵 TIKTOK SEARCH MENU (Fixed JSON Parsing + New UI)
 // ==========================================
 func handleTTSearch(client *whatsmeow.Client, v *events.Message, query string) {
-	if query == "" { return }
+	if query == "" { replyMessage(client, v, "❌ Example: `.ttsearch funny cat`"); return }
 	react(client, v, "🔍")
 
 	// Python Script چلائیں
-	cmd := exec.Command("python3", "tiktok_search.py", query)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "python3", "tiktok_search.py", query)
 	out, err := cmd.CombinedOutput()
 	
 	// 🔥 DEBUG PRINT (دوسرے بوٹ میں بھی یہ لگا لو، زندگی آسان رہے گی)
 	// fmt.Println(string(out))
 
-	if err != nil { 
+	if err != nil {
 		fmt.Printf("❌ [GO] Execution Error: %v\n", err)
-		react(client, v, "❌") 
-		return 
+		replyMessage(client, v, "❌ TikTok search fail ho gaya (TikTok ne block kiya). Direct link ke sath `.tt <link>` use karo.")
+		react(client, v, "❌")
+		return
 	}
 
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
@@ -796,7 +692,7 @@ func handleTTSearch(client *whatsmeow.Client, v *events.Message, query string) {
 
 
 func handleTikTok(client *whatsmeow.Client, v *events.Message, args string) {
-	if args == "" { return }
+	if args == "" { replyMessage(client, v, "❌ Example: `.tt https://www.tiktok.com/@user/video/123`"); return }
 	args = strings.TrimSpace(args)
 	mode, isAudio, urlStr := "mp4", false, args
 	

@@ -2,11 +2,7 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"strings"
@@ -18,15 +14,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// ==========================================
-// 🚀 API RESPONSE STRUCT
-// ==========================================
-type SilentMusicAPIResponse struct {
-	Success     bool   `json:"success"`
-	Title       string `json:"title"`
-	Resolution  string `json:"resolution"`
-	DownloadURL string `json:"download_url"`
-}
 
 // ==========================================
 // 🎧 THE VIP MUSIC MIXER ENGINE (STUDIO EDITION)
@@ -106,63 +93,13 @@ func handleMusicMixer(client *whatsmeow.Client, v *events.Message, args string) 
 	ytUrl := "https://www.youtube.com/watch?v=" + vidID
 	fmt.Printf("🔗 3. Found YouTube URL (Under 5 mins): %s\n", ytUrl)
 
-	// ==========================================
-	// 🌐 STEP C: آپ کی API سے ڈائریکٹ ڈاؤنلوڈ لنک نکالنا
-	// ==========================================
-	apiUrl := fmt.Sprintf("https://youtube-dwn-production-a806.up.railway.app/api/download?url=%s&resolution=mp3", url.QueryEscape(ytUrl))
-	fmt.Printf("🌐 4. Hitting API: %s\n", apiUrl)
-	
-	apiResp, err := http.Get(apiUrl)
-	if err != nil {
-		fmt.Printf("❌ [MUSIC] API Network Error: %v\n", err)
-		replyMessage(client, v, "❌ *Error:* Failed to connect to 🌟 ʜɪɴᴀ x ʟᴇɢᴇɴᴅ 🌟 API.")
+	// STEP C+D: yt-dlp se seedha audio download (purani Railway API dead hai, 404)
+	dlCmd := exec.Command("yt-dlp", "--no-playlist", "--no-warnings", "-x", "--audio-format", "mp3", "-o", musicFile, ytUrl)
+	if out, err := dlCmd.CombinedOutput(); err != nil {
+		fmt.Printf("❌ [MUSIC] yt-dlp Error: %v\n%s\n", err, string(out))
+		replyMessage(client, v, "❌ *Error:* Background music download nahi hua.")
 		return
 	}
-	defer apiResp.Body.Close()
-
-	bodyBytes, err := io.ReadAll(apiResp.Body)
-	if err != nil {
-		fmt.Printf("❌ [MUSIC] Failed to read API body: %v\n", err)
-		replyMessage(client, v, "❌ *Error:* Failed to read API response.")
-		return
-	}
-
-	fmt.Printf("📦 5. RAW API RESPONSE:\n%s\n", string(bodyBytes))
-
-	var apiData SilentMusicAPIResponse
-	if err := json.Unmarshal(bodyBytes, &apiData); err != nil {
-		fmt.Printf("❌ [MUSIC] JSON Parse Error: %v\n", err)
-		replyMessage(client, v, "❌ *Error:* API Response is not valid JSON.")
-		return
-	}
-
-	if !apiData.Success || apiData.DownloadURL == "" {
-		fmt.Printf("❌ [MUSIC] API Success is False OR DownloadURL is empty!\n")
-		replyMessage(client, v, "❌ *Error:* Failed to extract direct download link.")
-		return
-	}
-	
-	fmt.Printf("✅ 6. Extracted Audio Download URL: %s\n", apiData.DownloadURL)
-
-	// ==========================================
-	// 📥 STEP D: اصل MP3 ڈاؤن لوڈ کریں
-	// ==========================================
-	musicResp, err := http.Get(apiData.DownloadURL)
-	if err != nil {
-		fmt.Printf("❌ [MUSIC] MP3 Download Network Error: %v\n", err)
-		replyMessage(client, v, "❌ *Error:* Failed to fetch music file.")
-		return
-	}
-	defer musicResp.Body.Close()
-
-	mFile, err := os.Create(musicFile)
-	if err != nil {
-		fmt.Printf("❌ [MUSIC] Failed to create local mp3 file: %v\n", err)
-		replyMessage(client, v, "❌ *System Error:* Could not create music file.")
-		return
-	}
-	io.Copy(mFile, musicResp.Body)
-	mFile.Close()
 	fmt.Printf("✅ 7. MP3 Downloaded and Saved successfully.\n")
 
 	react(client, v, "🎛️") 

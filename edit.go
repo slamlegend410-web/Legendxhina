@@ -249,7 +249,7 @@ func handleToUrl(client *whatsmeow.Client, v *events.Message) {
 	req, _ := http.NewRequest("POST", "https://catbox.moe/user/api.php", body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 
-	httpClient := &http.Client{}
+	httpClient := &http.Client{Timeout: 60 * time.Second}
 	resp, err := httpClient.Do(req)
 	if err != nil {
 		replyMessage(client, v, "❌ Failed to upload media.")
@@ -258,7 +258,13 @@ func handleToUrl(client *whatsmeow.Client, v *events.Message) {
 	defer resp.Body.Close()
 
 	linkData, _ := io.ReadAll(resp.Body)
-	replyMessage(client, v, fmt.Sprintf("🌐 *Media Uploaded!*\n\n🔗 *URL:* %s", string(linkData)))
+	link := strings.TrimSpace(string(linkData))
+	if resp.StatusCode != 200 || !strings.HasPrefix(link, "http") {
+		replyMessage(client, v, "❌ Upload fail ho gaya (Catbox server jawab nahi de raha). Thodi dair baad try karo.")
+		react(client, v, "❌")
+		return
+	}
+	replyMessage(client, v, fmt.Sprintf("🌐 *Media Uploaded!*\n\n🔗 *URL:* %s", link))
 	react(client, v, "✅")
 }
 
@@ -426,4 +432,48 @@ func mapChars(input string, charset string) string {
 		if !found { output += string(char) }
 	}
 	return output
+}
+
+// .remini — local ffmpeg enhance (2x upscale + sharpen), koi API key nahi chahiye
+func handleRemini(client *whatsmeow.Client, v *events.Message) {
+	data, mediaType, ext := getQuotedMedia(client, v)
+	if len(data) == 0 || mediaType != "image" {
+		replyMessage(client, v, "❌ Kisi image ko reply karke `.remini` likho.")
+		return
+	}
+	react(client, v, "⏳")
+	os.MkdirAll("./data", 0755)
+	tempIn := fmt.Sprintf("./data/remini_in_%d%s", time.Now().UnixNano(), ext)
+	tempOut := fmt.Sprintf("./data/remini_out_%d.jpg", time.Now().UnixNano())
+	os.WriteFile(tempIn, data, 0644)
+	defer os.Remove(tempIn)
+	defer os.Remove(tempOut)
+	cmd := exec.Command("ffmpeg", "-y", "-i", tempIn,
+		"-vf", "scale=iw*2:ih*2:flags=lanczos,unsharp=5:5:1.0:5:5:0.0,eq=contrast=1.05:saturation=1.1",
+		"-q:v", "2", tempOut)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		fmt.Printf("❌ [REMINI] %v\n%s\n", err, string(out))
+		replyMessage(client, v, "❌ Image enhance nahi hui.")
+		return
+	}
+	imgData, err := os.ReadFile(tempOut)
+	if err != nil || len(imgData) == 0 {
+		replyMessage(client, v, "❌ Image enhance nahi hui.")
+		return
+	}
+	up, err := client.Upload(context.Background(), imgData, whatsmeow.MediaImage)
+	if err != nil {
+		replyMessage(client, v, "❌ Upload fail ho gaya.")
+		return
+	}
+	client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
+		ImageMessage: &waProto.ImageMessage{
+			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
+			MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
+			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+			FileLength: proto.Uint64(uint64(len(imgData))), Caption: proto.String("✨ *Remini Enhanced* — LEGEND x HINA"),
+			ContextInfo: &waProto.ContextInfo{StanzaID: proto.String(v.Info.ID), Participant: proto.String(v.Info.Sender.String()), QuotedMessage: v.Message},
+		},
+	})
+	react(client, v, "✅")
 }

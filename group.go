@@ -98,10 +98,15 @@ func handleGroupToggle(client *whatsmeow.Client, v *events.Message, settingName 
 	state := false
 	if args == "on" { state = true }
 
-	settingsDB.Exec("INSERT OR IGNORE INTO group_settings (group_jid) VALUES (?)", v.Info.Chat.User)
-	
+	if _, err := settingsDB.Exec("INSERT OR IGNORE INTO group_settings (group_jid) VALUES (?)", v.Info.Chat.User); err != nil {
+		replyMessage(client, v, "❌ Database error: "+err.Error())
+		return
+	}
 	query := fmt.Sprintf("UPDATE group_settings SET %s = ? WHERE group_jid = ?", dbColumn)
-	settingsDB.Exec(query, state, v.Info.Chat.User)
+	if _, err := settingsDB.Exec(query, state, v.Info.Chat.User); err != nil {
+		replyMessage(client, v, "❌ Database error: "+err.Error())
+		return
+	}
 	
 	react(client, v, "✅")
 	replyMessage(client, v, fmt.Sprintf("✅ *%s* is now turned *%s* for this group.", settingName, strings.ToUpper(args)))
@@ -215,6 +220,7 @@ func handleDemote(client *whatsmeow.Client, v *events.Message, args string) {
 
 // 🔓 Group Open/Close
 func handleGroupState(client *whatsmeow.Client, v *events.Message, state string) {
+	state = strings.ToLower(strings.TrimSpace(state))
 	isClosed := false
 	if state == "close" { isClosed = true } else if state != "open" {
 		replyMessage(client, v, "❌ Invalid usage! Use `.group open` or `.group close`")
@@ -530,4 +536,35 @@ func isGroupAdmin(client *whatsmeow.Client, v *events.Message) bool {
 	}
 
 	return false
+}
+
+// antipic / antivideo / antisticker enforcement (pehle sirf toggle tha, check nahi tha)
+func checkAntiMedia(client *whatsmeow.Client, v *events.Message) bool {
+	if !v.Info.IsGroup || v.Info.IsFromMe || v.Message == nil {
+		return false
+	}
+	col := ""
+	switch {
+	case v.Message.GetImageMessage() != nil:
+		col = "antipic"
+	case v.Message.GetVideoMessage() != nil:
+		col = "antivideo"
+	case v.Message.GetStickerMessage() != nil:
+		col = "antisticker"
+	default:
+		return false
+	}
+	var on bool
+	if err := settingsDB.QueryRow("SELECT COALESCE("+col+",0) FROM group_settings WHERE group_jid = ?", v.Info.Chat.User).Scan(&on); err != nil || !on {
+		return false
+	}
+	if isGroupAdmin(client, v) {
+		return false
+	}
+	revokeMsg := client.BuildRevoke(v.Info.Chat, v.Info.Sender, v.Info.ID)
+	if _, err := client.SendMessage(context.Background(), v.Info.Chat, revokeMsg); err != nil {
+		return false
+	}
+	replyMessage(client, v, "🚫 Is group mein ye media allowed nahi hai ("+col+" ON hai).")
+	return true
 }
