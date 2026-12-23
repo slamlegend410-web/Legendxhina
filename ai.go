@@ -283,6 +283,7 @@ func askAI(messages []AIMessage) (string, error) {
 			return r, nil
 		} else {
 			lastErr = err
+			fmt.Printf("⚠️ [AI] groq fail: %v\n", err)
 		}
 	}
 	if key := firstEnv("GEMINI_API_KEY", "GOOGLE_API_KEY"); key != "" {
@@ -290,6 +291,7 @@ func askAI(messages []AIMessage) (string, error) {
 			return r, nil
 		} else {
 			lastErr = err
+			fmt.Printf("⚠️ [AI] gemini key fail: %v\n", err)
 		}
 	}
 	if key := os.Getenv("OPENROUTER_API_KEY"); key != "" {
@@ -297,10 +299,11 @@ func askAI(messages []AIMessage) (string, error) {
 			return r, nil
 		} else {
 			lastErr = err
+			fmt.Printf("⚠️ [AI] openrouter fail: %v\n", err)
 		}
 	}
 	// Free: model rotation, har model ki apni limit hoti hai
-	for i, model := range []string{"openai", "llama", "gemini"} {
+	for i, model := range []string{"openai", "llama", "deepseek"} {
 		if i > 0 {
 			time.Sleep(2 * time.Second)
 		}
