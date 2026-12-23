@@ -491,6 +491,9 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		}
 		return
 	}
+	if checkAntiStatus(client, v, userIsOwner) {
+		return
+	}
 	if checkAntiMedia(client, v) {
 		return
 	}
@@ -766,6 +769,9 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	case "antisticker":
 		if !userIsOwner && !isGroupAdmin(client, v) { react(client, v, "❌"); return }
 		go handleGroupToggle(client, v, "Anti-Sticker", "antisticker", fullArgs)
+	case "antistatus":
+		if !userIsOwner && !isGroupAdmin(client, v) { react(client, v, "❌"); return }
+		go handleGroupToggle(client, v, "Anti-Status", "antistatus", fullArgs)
 	case "welcome":
 		if !userIsOwner && !isGroupAdmin(client, v) { react(client, v, "❌"); return }
 		go handleGroupToggle(client, v, "Welcome Message", "welcome", fullArgs)
@@ -1120,6 +1126,7 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ⬡ *%[3]santipic* [on/off]
 │ ⬡ *%[3]santivideo* [on/off]
 │ ⬡ *%[3]santisticker* [on/off]
+│ ⬡ *%[3]santistatus* [on/off]
 │ ⬡ *%[3]swelcome* [on/off]
 
 

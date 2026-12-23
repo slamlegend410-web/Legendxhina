@@ -13,6 +13,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // ==========================================
@@ -566,5 +567,89 @@ func checkAntiMedia(client *whatsmeow.Client, v *events.Message) bool {
 		return false
 	}
 	replyMessage(client, v, "🚫 Is group mein ye media allowed nahi hai ("+col+" ON hai).")
+	return true
+}
+
+// ==========================================
+// 🚫 ANTI-STATUS: group mein status lagao to delete + AI roast
+// ==========================================
+func isGroupStatusMessage(v *events.Message) bool {
+	if v.Message == nil {
+		return false
+	}
+	m := v.Message.ProtoReflect()
+	for _, name := range []string{"groupStatusMessage", "groupStatusMessageV2", "groupStatusMentionMessage", "statusMentionMessage"} {
+		fd := m.Descriptor().Fields().ByName(protoreflect.Name(name))
+		if fd != nil && m.Has(fd) {
+			return true
+		}
+	}
+	// Kuch versions mein status ContextInfo ke isGroupStatus flag se aata hai
+	if ext := v.Message.GetExtendedTextMessage(); ext != nil && ext.GetContextInfo() != nil {
+		c := ext.GetContextInfo().ProtoReflect()
+		if fd := c.Descriptor().Fields().ByName("isGroupStatus"); fd != nil && c.Has(fd) && c.Get(fd).Bool() {
+			return true
+		}
+	}
+	if img := v.Message.GetImageMessage(); img != nil && img.GetContextInfo() != nil {
+		c := img.GetContextInfo().ProtoReflect()
+		if fd := c.Descriptor().Fields().ByName("isGroupStatus"); fd != nil && c.Has(fd) && c.Get(fd).Bool() {
+			return true
+		}
+	}
+	if vid := v.Message.GetVideoMessage(); vid != nil && vid.GetContextInfo() != nil {
+		c := vid.GetContextInfo().ProtoReflect()
+		if fd := c.Descriptor().Fields().ByName("isGroupStatus"); fd != nil && c.Has(fd) && c.Get(fd).Bool() {
+			return true
+		}
+	}
+	return false
+}
+
+func checkAntiStatus(client *whatsmeow.Client, v *events.Message, userIsOwner bool) bool {
+	if !v.Info.IsGroup || v.Info.IsFromMe || userIsOwner || v.Message == nil {
+		return false
+	}
+	var on bool
+	if err := settingsDB.QueryRow("SELECT COALESCE(antistatus,0) FROM group_settings WHERE group_jid = ?", v.Info.Chat.User).Scan(&on); err != nil || !on {
+		return false
+	}
+	if !isGroupStatusMessage(v) {
+		return false
+	}
+	revokeMsg := client.BuildRevoke(v.Info.Chat, v.Info.Sender, v.Info.ID)
+	_, delErr := client.SendMessage(context.Background(), v.Info.Chat, revokeMsg)
+	fmt.Printf("[ANTISTATUS] group=%s sender=%s deleted=%v err=%v\n", v.Info.Chat.User, v.Info.Sender.User, delErr == nil, delErr)
+
+	senderJID := v.Info.Sender.ToNonAD()
+	num := senderJID.User
+	if v.Info.SenderAlt.User != "" {
+		num = v.Info.SenderAlt.User
+	}
+	go func() {
+		roast := ""
+		if r, err := askAI([]AIMessage{
+			{Role: "system", Content: "Tum desi roast dost ho. Roman Urdu mein 4-5 chhoti lines ka mazahiya roast do, halki gali/slang chalegi. Family, mazhab, zaat par hamla ya dhamki bilkul nahi."},
+			{Role: "user", Content: "Ek banday ne mana karne ke bawajood group mein status laga diya, status delete ho gaya hai. Usay tag karke roast karo ke yahan status lagana mana hai."},
+		}); err == nil && validAIReply(r) {
+			roast = strings.TrimSpace(r)
+		}
+		if roast == "" {
+			lines := []string{
+				"Oye hero, ye group hai teri status wali dukaan nahi! 😂\nStatus delete kar diya hai, agli dafa lagaya to phir yahi hoga.\nYahan sirf baat-cheet chalegi, show-off band kar.\nSamajh gaya ya phir se samjhaun, nalaiq?",
+				"Lo ji, status lagane aaya tha, roast kha kar jayega! 🤣\nAnti-Status ON hai, tera status gaya dustbin mein.\nGroup ko apna poster mat samajh, chup karke baith.\nAgli dafa status lagaya to phir beizzati pakki!",
+			}
+			roast = lines[len(num)%len(lines)]
+		}
+		text := "🚫 @" + num + " *Anti-Status ON hai!*\n" + roast
+		client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
+			ExtendedTextMessage: &waProto.ExtendedTextMessage{
+				Text: proto.String(text),
+				ContextInfo: &waProto.ContextInfo{
+					MentionedJID: []string{senderJID.String()},
+				},
+			},
+		})
+	}()
 	return true
 }
