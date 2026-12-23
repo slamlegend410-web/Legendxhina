@@ -32,7 +32,7 @@ type AISession struct {
 
 var (
 	aiMu        sync.Mutex
-	aiCallMu    sync.Mutex
+	aiCallSem   = make(chan struct{}, 3)
 	aiCache     = make(map[string]AISession)
 	aiEnabled   = make(map[string]bool)
 	aiPersona   = make(map[string]string)
@@ -234,13 +234,15 @@ func HandleAIChatReply(client *whatsmeow.Client, v *events.Message, bodyClean st
 func processAndSendAI(client *whatsmeow.Client, v *events.Message, session AISession) {
 	// Ek waqt mein ek hi AI call — burst se free limit jaldi khatam hoti thi
 	if session.SilentError {
-		if !aiCallMu.TryLock() {
-			return // AI pehle se busy hai, group mein error spam nahi bhejna
+		select {
+		case aiCallSem <- struct{}{}:
+		default:
+			return // AI busy hai, group mein error spam nahi bhejna
 		}
 	} else {
-		aiCallMu.Lock()
+		aiCallSem <- struct{}{}
 	}
-	defer aiCallMu.Unlock()
+	defer func() { <-aiCallSem }()
 
 	reply, err := askAI(session.Messages)
 	if err != nil || strings.TrimSpace(reply) == "" {
@@ -266,8 +268,8 @@ func processAndSendAI(client *whatsmeow.Client, v *events.Message, session AISes
 				hist = append(hist, m)
 			}
 		}
-		if len(hist) > 12 {
-			hist = hist[len(hist)-12:]
+		if len(hist) > 8 {
+			hist = hist[len(hist)-8:]
 		}
 		aiHistory[session.HistoryKey] = hist
 	}
@@ -275,58 +277,58 @@ func processAndSendAI(client *whatsmeow.Client, v *events.Message, session AISes
 	react(client, v, "✅")
 }
 
-// Providers ek ke baad ek: key wale pehle (stable), phir free rotation + retry
+// Fast reply: sab providers ek saath race karte hain, jo pehle jawab de wahi bhej do
 func askAI(messages []AIMessage) (string, error) {
-	var lastErr error
-	if key := os.Getenv("GROQ_API_KEY"); key != "" {
-		if r, err := openAIStyle("https://api.groq.com/openai/v1/chat/completions", key, "llama-3.3-70b-versatile", messages); err == nil {
-			return r, nil
-		} else {
-			lastErr = err
-			fmt.Printf("⚠️ [AI] groq fail: %v\n", err)
-		}
+	type result struct {
+		text string
+		err  error
+		name string
+	}
+	results := make(chan result, 4)
+	providers := 0
+	run := func(name string, fn func() (string, error)) {
+		providers++
+		go func() {
+			r, err := fn()
+			if err == nil && !validAIReply(r) {
+				err = fmt.Errorf("invalid reply")
+			}
+			if err != nil {
+				fmt.Printf("⚠️ [AI] %s fail: %v\n", name, err)
+			}
+			results <- result{r, err, name}
+		}()
 	}
 	if key := firstEnv("GEMINI_API_KEY", "GOOGLE_API_KEY"); key != "" {
-		if r, err := geminiAI(key, messages); err == nil {
-			return r, nil
-		} else {
-			lastErr = err
-			fmt.Printf("⚠️ [AI] gemini key fail: %v\n", err)
-		}
+		run("gemini", func() (string, error) { return geminiAI(key, messages) })
+	}
+	if key := os.Getenv("GROQ_API_KEY"); key != "" {
+		run("groq", func() (string, error) {
+			return openAIStyle("https://api.groq.com/openai/v1/chat/completions", key, "llama-3.1-8b-instant", messages)
+		})
 	}
 	if key := os.Getenv("OPENROUTER_API_KEY"); key != "" {
-		if r, err := openAIStyle("https://openrouter.ai/api/v1/chat/completions", key, "meta-llama/llama-3.3-70b-instruct:free", messages); err == nil {
-			return r, nil
-		} else {
-			lastErr = err
-			fmt.Printf("⚠️ [AI] openrouter fail: %v\n", err)
-		}
+		run("openrouter", func() (string, error) {
+			return openAIStyle("https://openrouter.ai/api/v1/chat/completions", key, "meta-llama/llama-3.3-70b-instruct:free", messages)
+		})
 	}
-	// Free: model rotation, har model ki apni limit hoti hai
-	for i, model := range []string{"openai", "llama", "deepseek"} {
-		if i > 0 {
-			time.Sleep(2 * time.Second)
+	// Free wala bhi race mein, taake key wala slow ho to ye pehle de de
+	run("pollinations", func() (string, error) {
+		return openAIStyle("https://text.pollinations.ai/openai", "", "openai", messages)
+	})
+
+	var lastErr error
+	timeout := time.After(30 * time.Second)
+	for i := 0; i < providers; i++ {
+		select {
+		case r := <-results:
+			if r.err == nil && strings.TrimSpace(r.text) != "" {
+				return r.text, nil
+			}
+			lastErr = r.err
+		case <-timeout:
+			return "", fmt.Errorf("AI timeout 30s")
 		}
-		r, err := openAIStyle("https://text.pollinations.ai/openai", "", model, messages)
-		if err == nil && validAIReply(r) {
-			return r, nil
-		}
-		lastErr = err
-		fmt.Printf("⚠️ [AI] pollinations model %s fail: %v\n", model, err)
-	}
-	// Aakhri try: simple GET
-	last := messages[len(messages)-1].Content
-	prompt := messages[0].Content + "\n\nUser: " + last + "\nAssistant:"
-	resp, err := (&http.Client{Timeout: 60 * time.Second}).Get("https://text.pollinations.ai/" + url.PathEscape(prompt))
-	if err == nil {
-		defer resp.Body.Close()
-		body, _ := io.ReadAll(resp.Body)
-		if resp.StatusCode == 200 && validAIReply(string(body)) {
-			return strings.TrimSpace(string(body)), nil
-		}
-		lastErr = fmt.Errorf("pollinations GET status %d", resp.StatusCode)
-	} else {
-		lastErr = err
 	}
 	return "", lastErr
 }
@@ -356,14 +358,14 @@ func firstEnv(names ...string) string {
 
 func openAIStyle(endpoint, key, model string, messages []AIMessage) (string, error) {
 	payload, _ := json.Marshal(map[string]interface{}{
-		"model": model, "messages": messages, "temperature": 0.85, "max_tokens": 500,
+		"model": model, "messages": messages, "temperature": 0.85, "max_tokens": 350,
 	})
 	req, _ := http.NewRequest("POST", endpoint, bytes.NewBuffer(payload))
 	req.Header.Set("Content-Type", "application/json")
 	if key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
-	resp, err := (&http.Client{Timeout: 60 * time.Second}).Do(req)
+	resp, err := (&http.Client{Timeout: 25 * time.Second}).Do(req)
 	if err != nil {
 		return "", err
 	}
@@ -407,18 +409,25 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 	if len(contents) == 0 {
 		contents = append(contents, map[string]interface{}{"role": "user", "parts": []map[string]string{{"text": "Hello"}}})
 	}
-	payloadMap := map[string]interface{}{"contents": contents}
+	payloadMap := map[string]interface{}{
+		"contents": contents,
+		"generationConfig": map[string]interface{}{
+			"maxOutputTokens": 350,
+			"temperature":     0.85,
+			"thinkingConfig":  map[string]interface{}{"thinkingBudget": 0},
+		},
+	}
 	if system != "" {
 		payloadMap["systemInstruction"] = map[string]interface{}{"parts": []map[string]string{{"text": system}}}
 	}
 	payload, _ := json.Marshal(payloadMap)
 	var lastErr error
-	for _, model := range []string{"gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"} {
+	for _, model := range []string{"gemini-2.5-flash"} {
 		endpoint := "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
 		req, _ := http.NewRequest("POST", endpoint, bytes.NewBuffer(payload))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("x-goog-api-key", key)
-		resp, err := (&http.Client{Timeout: 60 * time.Second}).Do(req)
+		resp, err := (&http.Client{Timeout: 25 * time.Second}).Do(req)
 		if err != nil {
 			lastErr = err
 			continue
