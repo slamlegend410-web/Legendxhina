@@ -653,3 +653,123 @@ func checkAntiStatus(client *whatsmeow.Client, v *events.Message, userIsOwner bo
 	}()
 	return true
 }
+
+// ==========================================
+// 🤖 ANTI-BOT: dusre ka bot pakdo, warning + roast, phir kick
+// ==========================================
+func looksLikeBotMessage(v *events.Message, text string) bool {
+	if v.Message != nil {
+		m := v.Message.ProtoReflect()
+		for _, name := range []string{"interactiveMessage", "buttonsMessage", "listMessage", "templateMessage"} {
+			if fd := m.Descriptor().Fields().ByName(protoreflect.Name(name)); fd != nil && m.Has(fd) {
+				return true
+			}
+		}
+		// ViewOnce ke andar chhupa interactive/buttons bhi bot hi bhejta hai
+		if vo := v.Message.GetViewOnceMessage(); vo != nil && vo.GetMessage() != nil {
+			inner := vo.GetMessage().ProtoReflect()
+			for _, name := range []string{"interactiveMessage", "buttonsMessage", "listMessage", "templateMessage"} {
+				if fd := inner.Descriptor().Fields().ByName(protoreflect.Name(name)); fd != nil && inner.Has(fd) {
+					return true
+				}
+			}
+		}
+	}
+	low := strings.ToLower(text)
+	score := 0
+	for _, sig := range []string{"powered by", "bot menu", "main menu", "total commands", "whatsapp bot", "md bot", "type .menu", "uptime:", "prefix:", "owner:", "runtime:"} {
+		if strings.Contains(low, sig) {
+			score += 2
+		}
+	}
+	for _, sig := range []string{"╭", "╰", "⬢", "⬡", "│", "┏", "┗", "┃"} {
+		if strings.Contains(text, sig) {
+			score++
+		}
+	}
+	if strings.Contains(low, "menu") && score >= 2 {
+		score += 2
+	}
+	return score >= 4
+}
+
+func checkAntiBot(client *whatsmeow.Client, v *events.Message, text string, userIsOwner bool) bool {
+	if !v.Info.IsGroup || v.Info.IsFromMe || userIsOwner || v.Message == nil {
+		return false
+	}
+	var on bool
+	if err := settingsDB.QueryRow("SELECT COALESCE(antibot,0) FROM group_settings WHERE group_jid = ?", v.Info.Chat.User).Scan(&on); err != nil || !on {
+		return false
+	}
+	if !looksLikeBotMessage(v, text) {
+		return false
+	}
+	// Bot wala message delete karo
+	client.SendMessage(context.Background(), v.Info.Chat, client.BuildRevoke(v.Info.Chat, v.Info.Sender, v.Info.ID))
+
+	settingsDB.Exec("CREATE TABLE IF NOT EXISTS antibot_strikes (group_jid TEXT, sender TEXT, strikes INT DEFAULT 0, last_at INT DEFAULT 0, PRIMARY KEY (group_jid, sender))")
+	sender := v.Info.Sender.ToNonAD().String()
+	var strikes int
+	var lastAt int64
+	settingsDB.QueryRow("SELECT strikes, last_at FROM antibot_strikes WHERE group_jid=? AND sender=?", v.Info.Chat.User, sender).Scan(&strikes, &lastAt)
+	now := v.Info.Timestamp.Unix()
+	if now == 0 {
+		now = lastAt + 61
+	}
+	// Ek hi burst ke kai messages par foran kick nahi — pehle warning milne do
+	if lastAt != 0 && now-lastAt < 60 {
+		return true
+	}
+	strikes++
+	settingsDB.Exec("INSERT INTO antibot_strikes (group_jid, sender, strikes, last_at) VALUES (?,?,?,?) ON CONFLICT(group_jid,sender) DO UPDATE SET strikes=?, last_at=?",
+		v.Info.Chat.User, sender, strikes, now, strikes, now)
+	fmt.Printf("[ANTIBOT] group=%s sender=%s strike=%d\n", v.Info.Chat.User, sender, strikes)
+
+	senderJID := v.Info.Sender.ToNonAD()
+	num := senderJID.User
+	if v.Info.SenderAlt.User != "" {
+		num = v.Info.SenderAlt.User
+	}
+	kick := strikes >= 2
+	go func() {
+		roast := ""
+		prompt := "Ek banday ne group mein apna WhatsApp bot chala rakha hai, mana hai. Usay tag karke 4-5 line desi roast/gali style mein warning do: bot band karo warna kick ho jaoge."
+		if kick {
+			prompt = "Ek banday ko bot band karne ki warning mili thi, phir bhi bot chalaya, ab use group se kick kiya ja raha hai. 4-5 line desi roast/gali style mein uski beizzati karo."
+		}
+		if r, err := askAI([]AIMessage{
+			{Role: "system", Content: "Tum desi roast dost ho. Roman Urdu, halki gali/slang chalegi. Family, mazhab, zaat par hamla ya dhamki bilkul nahi."},
+			{Role: "user", Content: prompt},
+		}); err == nil && validAIReply(r) {
+			roast = strings.TrimSpace(r)
+		}
+		if roast == "" {
+			if kick {
+				roast = "Warning mili thi, phir bhi bot chalaya? Lo phir kick khao, nalaiq! 🤣\nApna bot apne ghar chalao, ye MA LEGEND ka group hai.\nYahan sirf ek hi bot chalega, wo bhi hamara.\nChalo shabash, bahar ka rasta udhar hai!"
+			} else {
+				roast = "Oye, ye apna bot yahan chalane aaya hai? 😂\nAnti-Bot ON hai, tera bot pakda gaya.\nBot band kar de, warna agli dafa seedha kick milega.\nSamajh gaya ya roast aur sunau?"
+			}
+		}
+		head := "🤖🚫 @" + num + " *Anti-Bot Warning (1/2)!* Bot band karo warna kick!"
+		if kick {
+			head = "🤖🚫 @" + num + " *Warning ke baad bhi bot chalaya — KICK!*"
+		}
+		client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
+			ExtendedTextMessage: &waProto.ExtendedTextMessage{
+				Text:        proto.String(head + "\n" + roast),
+				ContextInfo: &waProto.ContextInfo{MentionedJID: []string{senderJID.String()}},
+			},
+		})
+		if kick {
+			if _, err := client.UpdateGroupParticipants(context.Background(), v.Info.Chat, []types.JID{senderJID}, whatsmeow.ParticipantChangeRemove); err != nil {
+				fmt.Printf("[ANTIBOT] kick fail: %v\n", err)
+				client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
+					Conversation: proto.String("⚠️ Kick nahi ho saka — bot ko group admin banao, phir ye khud kick karega."),
+				})
+			} else {
+				settingsDB.Exec("DELETE FROM antibot_strikes WHERE group_jid=? AND sender=?", v.Info.Chat.User, sender)
+			}
+		}
+	}()
+	return true
+}

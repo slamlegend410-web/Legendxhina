@@ -107,6 +107,7 @@ func initSettingsDB() {
 	addColumnSafe("group_settings", "antivideo", "BOOLEAN DEFAULT 0")
 	addColumnSafe("group_settings", "antisticker", "BOOLEAN DEFAULT 0")
 	addColumnSafe("group_settings", "antistatus", "BOOLEAN DEFAULT 0")
+	addColumnSafe("group_settings", "antibot", "BOOLEAN DEFAULT 0")
 	addColumnSafe("group_settings", "welcome", "BOOLEAN DEFAULT 0")
 	addColumnSafe("group_settings", "antidelete", "BOOLEAN DEFAULT 0")
 
