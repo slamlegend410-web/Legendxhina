@@ -27,6 +27,7 @@ type AISession struct {
 	BotLID     string
 	ChatJID    string
 	HistoryKey string
+	SilentError bool
 }
 
 var (
@@ -77,7 +78,8 @@ func saveAIChat(chat string, enabled bool, persona string) {
 
 func aiSystemPrompt(chat string) string {
 	_, persona := loadAIChat(chat)
-	base := `You are LEGEND x HINA AI, MA LEGEND's WhatsApp bot assistant.
+	base := `Tumhara naam MA LEGEND hai. Tum MA LEGEND ke WhatsApp bot ke AI ho.
+Apna naam kabhi Hina mat batana. Koi naam pooche to sirf bolo: "Mera naam MA LEGEND hai."
 Rules:
 1. Reply in the exact language/script the user uses (Roman Urdu -> Roman Urdu, Urdu -> Urdu, English -> English). Keep it natural and short unless detail is asked.
 2. Do what the user asks in the style they ask: funny, serious, teacher, dost, roast, ya gali/slang wala andaaz bole to usi desi roast andaaz mein jawab do, halki gali/slang chalegi.
@@ -209,7 +211,7 @@ func checkAIChat(client *whatsmeow.Client, v *events.Message, rawBody string, pr
 
 	historyKey := chat + "|" + v.Info.Sender.User
 	session := AISession{
-		SenderID: v.Info.Sender.User, ChatJID: chat, HistoryKey: historyKey,
+		SenderID: v.Info.Sender.User, ChatJID: chat, HistoryKey: historyKey, SilentError: true,
 		Messages: append([]AIMessage{{Role: "system", Content: aiSystemPrompt(chat)}}, aiGetHistory(historyKey)...),
 	}
 	session.Messages = append(session.Messages, AIMessage{Role: "user", Content: rawBody})
@@ -231,14 +233,22 @@ func HandleAIChatReply(client *whatsmeow.Client, v *events.Message, bodyClean st
 
 func processAndSendAI(client *whatsmeow.Client, v *events.Message, session AISession) {
 	// Ek waqt mein ek hi AI call — burst se free limit jaldi khatam hoti thi
-	aiCallMu.Lock()
+	if session.SilentError {
+		if !aiCallMu.TryLock() {
+			return // AI pehle se busy hai, group mein error spam nahi bhejna
+		}
+	} else {
+		aiCallMu.Lock()
+	}
 	defer aiCallMu.Unlock()
 
 	reply, err := askAI(session.Messages)
 	if err != nil || strings.TrimSpace(reply) == "" {
 		fmt.Printf("❌ [AI] sab providers fail: %v\n", err)
-		replyMessage(client, v, "❌ AI abhi busy hai, 1 minute baad phir likho. `.ai on` wali setting band nahi hui.")
-		react(client, v, "❌")
+		if !session.SilentError {
+			replyMessage(client, v, "❌ AI abhi busy hai, 1 minute baad phir likho. `.ai on` wali setting band nahi hui.")
+			react(client, v, "❌")
+		}
 		return
 	}
 	reply = strings.TrimSpace(reply)
@@ -290,9 +300,9 @@ func askAI(messages []AIMessage) (string, error) {
 		}
 	}
 	// Free: model rotation, har model ki apni limit hoti hai
-	for i, model := range []string{"openai", "llama", "gemini", "deepseek", "openai-fast"} {
+	for i, model := range []string{"openai", "llama", "gemini"} {
 		if i > 0 {
-			time.Sleep(6 * time.Second)
+			time.Sleep(2 * time.Second)
 		}
 		r, err := openAIStyle("https://text.pollinations.ai/openai", "", model, messages)
 		if err == nil && validAIReply(r) {
@@ -375,36 +385,68 @@ func openAIStyle(endpoint, key, model string, messages []AIMessage) (string, err
 }
 
 func geminiAI(key string, messages []AIMessage) (string, error) {
-	var sb strings.Builder
+	system := ""
+	contents := []map[string]interface{}{}
 	for _, m := range messages {
-		sb.WriteString(m.Role + ": " + m.Content + "\n")
+		if m.Role == "system" {
+			system += m.Content + "\n"
+			continue
+		}
+		role := "user"
+		if m.Role == "assistant" {
+			role = "model"
+		}
+		contents = append(contents, map[string]interface{}{
+			"role":  role,
+			"parts": []map[string]string{{"text": m.Content}},
+		})
 	}
-	payload, _ := json.Marshal(map[string]interface{}{
-		"contents": []map[string]interface{}{{"parts": []map[string]string{{"text": sb.String()}}}},
-	})
-	endpoint := "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + url.QueryEscape(key)
-	resp, err := (&http.Client{Timeout: 60 * time.Second}).Post(endpoint, "application/json", bytes.NewBuffer(payload))
-	if err != nil {
-		return "", err
+	if len(contents) == 0 {
+		contents = append(contents, map[string]interface{}{"role": "user", "parts": []map[string]string{{"text": "Hello"}}})
 	}
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("gemini status %d", resp.StatusCode)
+	payloadMap := map[string]interface{}{"contents": contents}
+	if system != "" {
+		payloadMap["systemInstruction"] = map[string]interface{}{"parts": []map[string]string{{"text": system}}}
 	}
-	var out struct {
-		Candidates []struct {
-			Content struct {
-				Parts []struct {
-					Text string `json:"text"`
-				} `json:"parts"`
-			} `json:"content"`
-		} `json:"candidates"`
+	payload, _ := json.Marshal(payloadMap)
+	var lastErr error
+	for _, model := range []string{"gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"} {
+		endpoint := "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
+		req, _ := http.NewRequest("POST", endpoint, bytes.NewBuffer(payload))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("x-goog-api-key", key)
+		resp, err := (&http.Client{Timeout: 60 * time.Second}).Do(req)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != 200 {
+			lastErr = fmt.Errorf("gemini %s status %d: %.200s", model, resp.StatusCode, string(body))
+			continue
+		}
+		var out struct {
+			Candidates []struct {
+				Content struct {
+					Parts []struct {
+						Text string `json:"text"`
+					} `json:"parts"`
+				} `json:"content"`
+			} `json:"candidates"`
+		}
+		if json.Unmarshal(body, &out) == nil && len(out.Candidates) > 0 {
+			text := ""
+			for _, part := range out.Candidates[0].Content.Parts {
+				text += part.Text
+			}
+			if strings.TrimSpace(text) != "" {
+				return text, nil
+			}
+		}
+		lastErr = fmt.Errorf("gemini %s empty", model)
 	}
-	if json.Unmarshal(body, &out) != nil || len(out.Candidates) == 0 || len(out.Candidates[0].Content.Parts) == 0 {
-		return "", fmt.Errorf("gemini empty")
-	}
-	return out.Candidates[0].Content.Parts[0].Text, nil
+	return "", lastErr
 }
 
 func getCleanID(jidStr string) string {
