@@ -497,6 +497,10 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	if checkAntiLink(client, v, bodyClean) {
 		return // اگر لنک تھا اور ڈیلیٹ ہو گیا ہے، تو مزید پروسیسنگ یہیں روک دیں!
 	}
+	// 🤖 AI chat mode (.ai on) + AI jawab ko reply = baat jaari
+	if checkAIChat(client, v, rawBody, settings.Prefix) {
+		return
+	}
 
 	// 🎯 3. جادو یہاں ہے: میسج کو 2 حصوں میں توڑ لیا (کمانڈ اور لنک)
 	_ = ""
@@ -959,7 +963,7 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	// 🔥 THE AI MASTERMINDS
 	case "ai", "gpt", "chatgpt", "gemini", "claude", "llama", "groq", "bot", "ask":
 	    react(client, v, "🧠")
-		go handleAICommand(client, v, fullArgs, cmd)
+		go handleAICommand(client, v, fullArgs, cmd, userIsOwner)
 	default:
 		// Mini-bot wali extra commands
 		go func() {
@@ -1048,6 +1052,8 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 
 ╭─⬢ 🧠 *𝗔𝗜 𝗭𝗢𝗡𝗘* ⬢─
 │ ⬡ *%[3]sai* [text]
+│ ⬡ *%[3]sai* [text]
+│ ⬡ *%[3]sai on/off*
 │ ⬡ *%[3]sgpt* [text]
 │ ⬡ *%[3]sgemini* [text]
 │ ⬡ *%[3]simg* [prompt]
