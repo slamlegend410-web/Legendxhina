@@ -316,6 +316,7 @@ func askAI(messages []AIMessage) (string, error) {
 	}
 	// Free wala bhi race mein, taake key wala slow ho to ye pehle de de
 	run("pollinations", func() (string, error) {
+		time.Sleep(1200 * time.Millisecond)
 		return openAIStyle("https://text.pollinations.ai/openai", "", "openai", messages)
 	})
 
@@ -450,16 +451,30 @@ func geminiLatestModels(key string) []string {
 			other = append(other, name)
 		}
 	}
-	// Latest pehle: naam ke hisaab se ulta sort (3.x > 2.5 > 2.0), preview/stable mein stable pehle
+	// Latest pehle: sab se bara version number pehle (3.8 > 3.7 > 2.5 > omni-1.2)
+	versionScore := func(name string) float64 {
+		num := ""
+		for _, c := range name {
+			if (c >= '0' && c <= '9') || c == '.' {
+				num += string(c)
+			} else if num != "" {
+				break
+			}
+		}
+		var v float64
+		fmt.Sscanf(num, "%f", &v)
+		if strings.Contains(name, "lite") {
+			v -= 0.01
+		}
+		if strings.Contains(name, "preview") || strings.Contains(name, "exp") {
+			v -= 0.02
+		}
+		return v
+	}
 	sortModels := func(list []string) {
 		for i := 0; i < len(list); i++ {
 			for j := i + 1; j < len(list); j++ {
-				a, b := list[i], list[j]
-				swap := b > a
-				if strings.Contains(a, "preview") && !strings.Contains(b, "preview") && b[:min(len(b), 12)] == a[:min(len(a), 12)] {
-					swap = true
-				}
-				if swap {
+				if versionScore(list[j]) > versionScore(list[i]) {
 					list[i], list[j] = list[j], list[i]
 				}
 			}
@@ -585,10 +600,17 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 func init() {
 	go func() {
 		time.Sleep(8 * time.Second)
-		r, err := askAI([]AIMessage{
+		msgs := []AIMessage{
 			{Role: "system", Content: "Tumhara naam MA LEGEND hai."},
 			{Role: "user", Content: "Sirf ek line mein bolo: tumhara naam kya hai?"},
-		})
+		}
+		var r string
+		var err error
+		if key := firstEnv("GEMINI_API_KEY", "GOOGLE_API_KEY"); key != "" {
+			r, err = geminiAI(key, msgs)
+		} else {
+			r, err = askAI(msgs)
+		}
 		if err != nil {
 			fmt.Printf("❌ [AI-SELFTEST] fail: %v\n", err)
 		} else {
