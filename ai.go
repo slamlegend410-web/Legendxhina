@@ -568,6 +568,7 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 		if resp.StatusCode != 200 {
 			flat := strings.Join(strings.Fields(string(body)), " ")
 			lastErr = fmt.Errorf("gemini %s/%s status %d: %.300s", t.version, t.model, resp.StatusCode, flat)
+			fmt.Printf("⚠️ [AI] gemini try fail %s/%s status %d: %.200s\n", t.version, t.model, resp.StatusCode, flat)
 			continue
 		}
 		var out struct {
