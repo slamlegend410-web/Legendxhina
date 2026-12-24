@@ -369,7 +369,8 @@ func openAIStyle(endpoint, key, model string, messages []AIMessage) (string, err
 	if key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
-	resp, err := (&http.Client{Timeout: 25 * time.Second}).Do(req)
+	tryStart := time.Now()
+		resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
 	if err != nil {
 		return "", err
 	}
@@ -518,6 +519,9 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 		gen := map[string]interface{}{"maxOutputTokens": 350, "temperature": 0.85}
 		if strings.Contains(model, "2.5") {
 			gen["thinkingConfig"] = map[string]interface{}{"thinkingBudget": 0}
+		} else if strings.Contains(model, "gemini-3") {
+			// New models default zyada sochte hain, reply slow ho jata hai
+			gen["thinkingConfig"] = map[string]interface{}{"thinkingLevel": "minimal"}
 		}
 		payloadMap := map[string]interface{}{"contents": contents, "generationConfig": gen}
 		if system != "" {
@@ -575,6 +579,7 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 		resp, err := (&http.Client{Timeout: 25 * time.Second}).Do(req)
 		if err != nil {
 			lastErr = err
+			fmt.Printf("⚠️ [AI] gemini try fail %s/%s err %v (%s)\n", t.version, t.model, err, time.Since(tryStart).Round(time.Millisecond))
 			continue
 		}
 		body, _ := io.ReadAll(resp.Body)
@@ -612,6 +617,7 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 			}
 		}
 		lastErr = fmt.Errorf("gemini %s/%s empty", t.version, t.model)
+		fmt.Printf("⚠️ [AI] gemini try empty %s/%s (%s) body=%.200s\n", t.version, t.model, time.Since(tryStart).Round(time.Millisecond), strings.Join(strings.Fields(string(body)), " "))
 	}
 	return "", lastErr
 }
