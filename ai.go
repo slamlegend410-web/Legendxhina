@@ -39,6 +39,8 @@ var (
 	aiLastReply = make(map[string]time.Time)
 	aiLoaded    = make(map[string]bool)
 	geminiGood  = "" // jo model/version chal jaye wo yaad rakho (fast)
+	geminiModels []string // ListModels se mile latest models (cache)
+	geminiModelsAt time.Time
 )
 
 func aiTable() {
@@ -389,6 +391,93 @@ func openAIStyle(endpoint, key, model string, messages []AIMessage) (string, err
 	return out.Choices[0].Message.Content, nil
 }
 
+
+// Google se khud poochho is key par sab se latest konsa model available hai
+func geminiLatestModels(key string) []string {
+	aiMu.Lock()
+	if len(geminiModels) > 0 && time.Since(geminiModelsAt) < time.Hour {
+		out := append([]string{}, geminiModels...)
+		aiMu.Unlock()
+		return out
+	}
+	aiMu.Unlock()
+	req, _ := http.NewRequest("GET", "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", nil)
+	req.Header.Set("x-goog-api-key", key)
+	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 {
+		fmt.Printf("⚠️ [AI] ListModels status %d\n", resp.StatusCode)
+		return nil
+	}
+	var out struct {
+		Models []struct {
+			Name                       string   `json:"name"`
+			SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
+		} `json:"models"`
+	}
+	if json.Unmarshal(body, &out) != nil {
+		return nil
+	}
+	flash, other := []string{}, []string{}
+	for _, m := range out.Models {
+		name := strings.TrimPrefix(m.Name, "models/")
+		ok := false
+		for _, meth := range m.SupportedGenerationMethods {
+			if meth == "generateContent" {
+				ok = true
+			}
+		}
+		if !ok {
+			continue
+		}
+		low := strings.ToLower(name)
+		skip := false
+		for _, bad := range []string{"embedding", "image", "tts", "live", "audio", "vision", "aqa", "imagen", "veo", "learnlm"} {
+			if strings.Contains(low, bad) {
+				skip = true
+			}
+		}
+		if skip || !strings.HasPrefix(low, "gemini") {
+			continue
+		}
+		if strings.Contains(low, "flash") {
+			flash = append(flash, name)
+		} else {
+			other = append(other, name)
+		}
+	}
+	// Latest pehle: naam ke hisaab se ulta sort (3.x > 2.5 > 2.0), preview/stable mein stable pehle
+	sortModels := func(list []string) {
+		for i := 0; i < len(list); i++ {
+			for j := i + 1; j < len(list); j++ {
+				a, b := list[i], list[j]
+				swap := b > a
+				if strings.Contains(a, "preview") && !strings.Contains(b, "preview") && b[:min(len(b), 12)] == a[:min(len(a), 12)] {
+					swap = true
+				}
+				if swap {
+					list[i], list[j] = list[j], list[i]
+				}
+			}
+		}
+	}
+	sortModels(flash)
+	sortModels(other)
+	models := append(flash, other...)
+	if len(models) > 8 {
+		models = models[:8]
+	}
+	fmt.Printf("🤖 [AI] Gemini available models (latest pehle): %s\n", strings.Join(models, ", "))
+	aiMu.Lock()
+	geminiModels, geminiModelsAt = models, time.Now()
+	aiMu.Unlock()
+	return models
+}
+
 func geminiAI(key string, messages []AIMessage) (string, error) {
 	system := ""
 	contents := []map[string]interface{}{}
@@ -429,6 +518,11 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 	if good != "" {
 		parts := strings.SplitN(good, "/", 2)
 		targets = append(targets, target{parts[0], parts[1]})
+	}
+	for _, m := range geminiLatestModels(key) {
+		if good != "v1beta/"+m {
+			targets = append(targets, target{"v1beta", m})
+		}
 	}
 	for _, t := range []target{
 		{"v1beta", "gemini-2.5-flash"},
@@ -498,7 +592,10 @@ func init() {
 		if err != nil {
 			fmt.Printf("❌ [AI-SELFTEST] fail: %v\n", err)
 		} else {
-			fmt.Printf("✅ [AI-SELFTEST] ok jawab: %.120s\n", strings.Join(strings.Fields(r), " "))
+			aiMu.Lock()
+			model := geminiGood
+			aiMu.Unlock()
+			fmt.Printf("✅ [AI-SELFTEST] ok model=%s jawab: %.120s\n", model, strings.Join(strings.Fields(r), " "))
 		}
 	}()
 }
