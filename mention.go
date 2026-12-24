@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os/exec"
+	"strings"
 	"time"
 
 	"go.mau.fi/whatsmeow"
@@ -50,25 +52,116 @@ func handleSetMentionVoice(client *whatsmeow.Client, v *events.Message) {
 		replyMessage(client, v, "❌ Voice save nahi hui: "+err.Error())
 		return
 	}
-	replyMessage(client, v, "✅ Mention voice set ho gayi! Ab group mein koi tumhein mention karega to reply mein ye voice jayegi.")
+	replyMessage(client, v, "✅ Mention voice set ho gayi! Ab group mein koi tumhein mention kare ya sab ko @all tag kare, reply mein ye voice jayegi.")
+}
+
+func getContextInfo(v *events.Message) *waE2E.ContextInfo {
+	switch {
+	case v.Message.GetExtendedTextMessage() != nil:
+		return v.Message.GetExtendedTextMessage().GetContextInfo()
+	case v.Message.GetImageMessage() != nil:
+		return v.Message.GetImageMessage().GetContextInfo()
+	case v.Message.GetVideoMessage() != nil:
+		return v.Message.GetVideoMessage().GetContextInfo()
+	case v.Message.GetAudioMessage() != nil:
+		return v.Message.GetAudioMessage().GetContextInfo()
+	case v.Message.GetDocumentMessage() != nil:
+		return v.Message.GetDocumentMessage().GetContextInfo()
+	}
+	return nil
 }
 
 func getMentionedJIDs(v *events.Message) []string {
-	var ci *waE2E.ContextInfo
-	switch {
-	case v.Message.GetExtendedTextMessage() != nil:
-		ci = v.Message.GetExtendedTextMessage().GetContextInfo()
-	case v.Message.GetImageMessage() != nil:
-		ci = v.Message.GetImageMessage().GetContextInfo()
-	case v.Message.GetVideoMessage() != nil:
-		ci = v.Message.GetVideoMessage().GetContextInfo()
-	case v.Message.GetAudioMessage() != nil:
-		ci = v.Message.GetAudioMessage().GetContextInfo()
-	}
+	ci := getContextInfo(v)
 	if ci == nil {
 		return nil
 	}
 	return ci.GetMentionedJID()
+}
+
+func mentionMessageText(v *events.Message) string {
+	switch {
+	case v.Message.GetConversation() != "":
+		return v.Message.GetConversation()
+	case v.Message.GetExtendedTextMessage() != nil:
+		return v.Message.GetExtendedTextMessage().GetText()
+	case v.Message.GetImageMessage() != nil:
+		return v.Message.GetImageMessage().GetCaption()
+	case v.Message.GetVideoMessage() != nil:
+		return v.Message.GetVideoMessage().GetCaption()
+	case v.Message.GetDocumentMessage() != nil:
+		return v.Message.GetDocumentMessage().GetCaption()
+	}
+	return ""
+}
+
+// WhatsApp ka asli @all mention mentionedJID mein nahi aata — wo
+// contextInfo.nonJidMentions = 1 mein aata hai. Purani whatsmeow proto mein
+// ye field ho ya na ho, is liye reflection se parho taake build na toote.
+func nonJidMentionsValue(ci *waE2E.ContextInfo) uint64 {
+	if ci == nil {
+		return 0
+	}
+	m := ci.ProtoReflect()
+	fd := m.Descriptor().Fields().ByName("nonJidMentions")
+	if fd == nil || !m.Has(fd) {
+		return 0
+	}
+	switch fd.Kind().String() {
+	case "enum":
+		return uint64(m.Get(fd).Enum())
+	case "int32", "int64", "sint32", "sint64", "sfixed32", "sfixed64":
+		if n := m.Get(fd).Int(); n > 0 {
+			return uint64(n)
+		}
+		return 0
+	default:
+		return m.Get(fd).Uint()
+	}
+}
+
+func textHasAllTag(text string) bool {
+	lower := strings.ToLower(text)
+	for _, tag := range []string{"@all", "@everyone"} {
+		for i := 0; ; {
+			idx := strings.Index(lower[i:], tag)
+			if idx < 0 {
+				break
+			}
+			end := i + idx + len(tag)
+			// "@all" ke foran baad letter ho to wo koi aur lafz hai, tag nahi.
+			if end >= len(lower) || lower[end] < 'a' || lower[end] > 'z' {
+				return true
+			}
+			i = end
+		}
+	}
+	return false
+}
+
+// Koi sab ko tag kare to bhi voice jani chahiye. Teen tareeqe pakdo:
+// 1) WhatsApp asli @all (nonJidMentions), 2) text mein @all/@everyone,
+// 3) kisi bot ka tagall/hidetag — mentionedJID mein taqreeban saare members.
+func isAllTag(client *whatsmeow.Client, v *events.Message, mentioned []string) bool {
+	if nonJidMentionsValue(getContextInfo(v)) != 0 {
+		return true
+	}
+	if textHasAllTag(mentionMessageText(v)) {
+		return true
+	}
+	if len(mentioned) < 3 {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	info, err := client.GetGroupInfo(ctx, v.Info.Chat)
+	if err != nil || info == nil || len(info.Participants) == 0 {
+		// Group info na mile to bohat lambi mention list ko hi tagall samjho.
+		return len(mentioned) >= 20
+	}
+	// Sender khud ko tag nahi karta, is liye participants-1 tak ja sakta hai.
+	return len(mentioned) >= len(info.Participants)-1 ||
+		len(mentioned)*100 >= len(info.Participants)*80
 }
 
 // Group mein mention ho to reply mein set ki hui voice bhejo
@@ -76,8 +169,9 @@ func checkMentionVoice(client *whatsmeow.Client, v *events.Message) {
 	if !v.Info.IsGroup || v.Info.IsFromMe || client.Store == nil || client.Store.ID == nil {
 		return
 	}
+	mentionedJIDs := getMentionedJIDs(v)
 	mentioned := false
-	for _, j := range getMentionedJIDs(v) {
+	for _, j := range mentionedJIDs {
 		// Mention phone number (@s.whatsapp.net) ya hidden ID (@lid) dono mein aa sakta hai.
 		// LID ho to pehle asli number mein badlo, warna match kabhi nahi hoga.
 		parsed, err := types.ParseJID(j)
@@ -90,9 +184,18 @@ func checkMentionVoice(client *whatsmeow.Client, v *events.Message) {
 			break
 		}
 	}
-	if !mentioned || CRMDB == nil {
+	// Sirf apna mention nahi — koi group mein sab ko tag (@all / tagall /
+	// hidetag) kare tab bhi wahi voice reply jayegi.
+	allTag := false
+	if !mentioned {
+		allTag = isAllTag(client, v, mentionedJIDs)
+	}
+	if (!mentioned && !allTag) || CRMDB == nil {
 		return
 	}
+	fmt.Printf("[MENTION-VOICE] trigger mention=%v allTag=%v group=%s sender=%s mentions=%d nonJid=%d\n",
+		mentioned, allTag, v.Info.Chat.String(), v.Info.Sender.String(),
+		len(mentionedJIDs), nonJidMentionsValue(getContextInfo(v)))
 	mentionVoiceTable()
 	var data []byte
 	var seconds int
