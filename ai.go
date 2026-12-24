@@ -38,6 +38,7 @@ var (
 	aiHistory   = make(map[string][]AIMessage)
 	aiLastReply = make(map[string]time.Time)
 	aiLoaded    = make(map[string]bool)
+	geminiGood  = "" // jo model/version chal jaye wo yaad rakho (fast)
 )
 
 func aiTable() {
@@ -408,22 +409,44 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 	if len(contents) == 0 {
 		contents = append(contents, map[string]interface{}{"role": "user", "parts": []map[string]string{{"text": "Hello"}}})
 	}
-	payloadMap := map[string]interface{}{
-		"contents": contents,
-		"generationConfig": map[string]interface{}{
-			"maxOutputTokens": 350,
-			"temperature":     0.85,
-			"thinkingConfig":  map[string]interface{}{"thinkingBudget": 0},
-		},
+	buildPayload := func(model string) []byte {
+		gen := map[string]interface{}{"maxOutputTokens": 350, "temperature": 0.85}
+		if strings.Contains(model, "2.5") {
+			gen["thinkingConfig"] = map[string]interface{}{"thinkingBudget": 0}
+		}
+		payloadMap := map[string]interface{}{"contents": contents, "generationConfig": gen}
+		if system != "" {
+			payloadMap["systemInstruction"] = map[string]interface{}{"parts": []map[string]string{{"text": system}}}
+		}
+		b, _ := json.Marshal(payloadMap)
+		return b
 	}
-	if system != "" {
-		payloadMap["systemInstruction"] = map[string]interface{}{"parts": []map[string]string{{"text": system}}}
+	type target struct{ version, model string }
+	targets := []target{}
+	aiMu.Lock()
+	good := geminiGood
+	aiMu.Unlock()
+	if good != "" {
+		parts := strings.SplitN(good, "/", 2)
+		targets = append(targets, target{parts[0], parts[1]})
 	}
-	payload, _ := json.Marshal(payloadMap)
+	for _, t := range []target{
+		{"v1beta", "gemini-2.5-flash"},
+		{"v1beta", "gemini-2.0-flash"},
+		{"v1beta", "gemini-flash-latest"},
+		{"v1beta", "gemini-2.5-flash-lite"},
+		{"v1", "gemini-2.5-flash"},
+		{"v1", "gemini-2.0-flash"},
+		{"v1beta", "gemini-1.5-flash"},
+	} {
+		if good != t.version+"/"+t.model {
+			targets = append(targets, t)
+		}
+	}
 	var lastErr error
-	for _, model := range []string{"gemini-2.5-flash"} {
-		endpoint := "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
-		req, _ := http.NewRequest("POST", endpoint, bytes.NewBuffer(payload))
+	for _, t := range targets {
+		endpoint := "https://generativelanguage.googleapis.com/" + t.version + "/models/" + t.model + ":generateContent"
+		req, _ := http.NewRequest("POST", endpoint, bytes.NewBuffer(buildPayload(t.model)))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("x-goog-api-key", key)
 		resp, err := (&http.Client{Timeout: 25 * time.Second}).Do(req)
@@ -434,7 +457,8 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 		body, _ := io.ReadAll(resp.Body)
 		resp.Body.Close()
 		if resp.StatusCode != 200 {
-			lastErr = fmt.Errorf("gemini %s status %d: %.200s", model, resp.StatusCode, string(body))
+			flat := strings.Join(strings.Fields(string(body)), " ")
+			lastErr = fmt.Errorf("gemini %s/%s status %d: %.300s", t.version, t.model, resp.StatusCode, flat)
 			continue
 		}
 		var out struct {
@@ -452,12 +476,31 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 				text += part.Text
 			}
 			if strings.TrimSpace(text) != "" {
+				aiMu.Lock()
+				geminiGood = t.version + "/" + t.model
+				aiMu.Unlock()
 				return text, nil
 			}
 		}
-		lastErr = fmt.Errorf("gemini %s empty", model)
+		lastErr = fmt.Errorf("gemini %s/%s empty", t.version, t.model)
 	}
 	return "", lastErr
+}
+
+// Deploy ke baad khud test karke log mein batao AI chal raha hai ya nahi
+func init() {
+	go func() {
+		time.Sleep(8 * time.Second)
+		r, err := askAI([]AIMessage{
+			{Role: "system", Content: "Tumhara naam MA LEGEND hai."},
+			{Role: "user", Content: "Sirf ek line mein bolo: tumhara naam kya hai?"},
+		})
+		if err != nil {
+			fmt.Printf("❌ [AI-SELFTEST] fail: %v\n", err)
+		} else {
+			fmt.Printf("✅ [AI-SELFTEST] ok jawab: %.120s\n", strings.Join(strings.Fields(r), " "))
+		}
+	}()
 }
 
 func getCleanID(jidStr string) string {
