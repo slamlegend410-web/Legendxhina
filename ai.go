@@ -369,8 +369,7 @@ func openAIStyle(endpoint, key, model string, messages []AIMessage) (string, err
 	if key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
-	tryStart := time.Now()
-		resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
+	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
 	if err != nil {
 		return "", err
 	}
@@ -576,7 +575,8 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 		req, _ := http.NewRequest("POST", endpoint, bytes.NewBuffer(buildPayload(t.model)))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("x-goog-api-key", key)
-		resp, err := (&http.Client{Timeout: 25 * time.Second}).Do(req)
+		tryStart := time.Now()
+		resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
 		if err != nil {
 			lastErr = err
 			fmt.Printf("⚠️ [AI] gemini try fail %s/%s err %v (%s)\n", t.version, t.model, err, time.Since(tryStart).Round(time.Millisecond))
