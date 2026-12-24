@@ -147,6 +147,144 @@ func downloadAndSend(client *whatsmeow.Client, v *events.Message, targetUrl, mod
 	downloadViaYtDlp(client, v, targetUrl, mode == "audio", resolution)
 }
 
+func isTikTokURL(u string) bool {
+	u = strings.ToLower(u)
+	return strings.Contains(u, "tiktok.com")
+}
+
+// TikTok aksar Railway jaisi datacenter IP se yt-dlp ko block kar deta hai.
+// Ye fallback public TikTok link ko tikwm API se resolve karke file lata hai,
+// taake .tt sirf yt-dlp ke block honay par fail na ho. Private video is se
+// bhi nahi aayegi — API error de to hum honest fail hi bhejte hain.
+func tikwmMediaURL(ctx context.Context, candidate string, isAudio bool) (string, error) {
+	form := url.Values{}
+	form.Set("url", candidate)
+	form.Set("hd", "1")
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://www.tikwm.com/api/", strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+	req.Header.Set("Accept", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return "", err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("tikwm status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	var parsed struct {
+		Code int    `json:"code"`
+		Msg  string `json:"msg"`
+		Data struct {
+			Play   string `json:"play"`
+			Wmplay string `json:"wmplay"`
+			Hdplay string `json:"hdplay"`
+			Music  string `json:"music"`
+			Title  string `json:"title"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return "", fmt.Errorf("tikwm json: %w", err)
+	}
+	mediaURL := parsed.Data.Hdplay
+	if mediaURL == "" {
+		mediaURL = parsed.Data.Play
+	}
+	if mediaURL == "" {
+		mediaURL = parsed.Data.Wmplay
+	}
+	if isAudio && parsed.Data.Music != "" {
+		mediaURL = parsed.Data.Music
+	}
+	if parsed.Code != 0 || mediaURL == "" {
+		return "", fmt.Errorf("tikwm code=%d msg=%s", parsed.Code, parsed.Msg)
+	}
+	if strings.HasPrefix(mediaURL, "/") {
+		mediaURL = "https://www.tikwm.com" + mediaURL
+	}
+	return mediaURL, nil
+}
+
+func downloadTikTokViaTikwm(targetUrl, outputPath string, isAudio bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+
+	// vt.tiktok.com wala short link tikwm aksar parse nahi karta, is liye
+	// pehle redirect follow karke asli /video/ wala link nikaalne ki koshish
+	// karo, phir dono link ek ek karke tikwm ko do.
+	candidates := []string{targetUrl}
+	if req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetUrl, nil); err == nil {
+		req.Header.Set("User-Agent", "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
+		if resp, err := http.DefaultClient.Do(req); err == nil {
+			final := resp.Request.URL.String()
+			io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+			resp.Body.Close()
+			if strings.Contains(final, "/video/") && final != targetUrl {
+				candidates = []string{final, targetUrl}
+				fmt.Printf("🔄 [TT-FALLBACK] short link expand ho gaya: %s\n", final)
+			}
+		}
+	}
+
+	var mediaURL string
+	var lastErr error
+	for _, candidate := range candidates {
+		mediaURL, lastErr = tikwmMediaURL(ctx, candidate, isAudio)
+		if lastErr == nil && mediaURL != "" {
+			break
+		}
+		fmt.Printf("⚠️ [TT-FALLBACK] tikwm fail (%s): %v\n", candidate, lastErr)
+	}
+	if mediaURL == "" {
+		return lastErr
+	}
+
+	dlReq, err := http.NewRequestWithContext(ctx, http.MethodGet, mediaURL, nil)
+	if err != nil {
+		return err
+	}
+	dlReq.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+	dlResp, err := http.DefaultClient.Do(dlReq)
+	if err != nil {
+		return err
+	}
+	defer dlResp.Body.Close()
+	if dlResp.StatusCode != http.StatusOK {
+		return fmt.Errorf("tikwm media status %d", dlResp.StatusCode)
+	}
+	ct := strings.ToLower(dlResp.Header.Get("Content-Type"))
+	if strings.Contains(ct, "text/html") || strings.Contains(ct, "application/json") {
+		return fmt.Errorf("tikwm media unexpected content-type %s", ct)
+	}
+	out, err := os.Create(outputPath)
+	if err != nil {
+		return err
+	}
+	written, copyErr := io.Copy(out, io.LimitReader(dlResp.Body, 512<<20))
+	closeErr := out.Close()
+	if copyErr != nil {
+		os.Remove(outputPath)
+		return copyErr
+	}
+	if closeErr != nil {
+		os.Remove(outputPath)
+		return closeErr
+	}
+	if written < 10240 {
+		os.Remove(outputPath)
+		return fmt.Errorf("tikwm media too small: %d bytes", written)
+	}
+	fmt.Printf("✅ [TT-FALLBACK] tikwm downloaded %.2f MB\n", float64(written)/(1024*1024))
+	return nil
+}
+
 // 3️⃣ TIER 3: YT-DLP FALLBACK (NEW FUNCTION)
 func downloadViaYtDlp(client *whatsmeow.Client, v *events.Message, targetUrl string, isAudio bool, resolution ...string) {
 	// ==========================================
@@ -196,29 +334,92 @@ func downloadViaYtDlp(client *whatsmeow.Client, v *events.Message, targetUrl str
 		formatArgs = "ba[ext=m4a]/ba/b"
 	}
 
-	// yt-dlp command setup (Android Spoofing)
 	os.MkdirAll("./data", 0755)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-	args := []string{
-		"--no-playlist", "--no-warnings", "--restrict-filenames",
-		"--user-agent", "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36",
-		"--extractor-args", "youtube:player_client=android,web",
-		"--format", formatArgs,
-		"--merge-output-format", "mp4",
-		"--output", outputTemplate,
-		targetUrl,
+
+	// Pehli try: purani format selection. Dusri try: bilkul simple format,
+	// koi purana Android user-agent / youtube extractor-args nahi — TikTok
+	// par wahi cheezein aksar block/format fail karwati hain.
+	simpleFormat := "b[ext=mp4]/b/best"
+	if isAudio {
+		simpleFormat = "ba/b/best"
+	}
+	attempts := [][]string{
+		{
+			"--no-playlist", "--no-warnings", "--restrict-filenames",
+			"--format", formatArgs,
+			"--merge-output-format", "mp4",
+			"--output", outputTemplate,
+			targetUrl,
+		},
+		{
+			// TikTok datacenter IP ko browser jaisi pehchan (TLS impersonate)
+			// se aksar chor deta hai. Ye sahulat na ho to ye try foran fail
+			// hogi aur agli plain try chalegi.
+			"--no-playlist", "--no-warnings", "--restrict-filenames",
+			"--impersonate", "chrome",
+			"--format", simpleFormat,
+			"--merge-output-format", "mp4",
+			"--output", outputTemplate,
+			targetUrl,
+		},
+		{
+			"--no-playlist", "--no-warnings", "--restrict-filenames",
+			"--format", simpleFormat,
+			"--merge-output-format", "mp4",
+			"--output", outputTemplate,
+			targetUrl,
+		},
+	}
+	if strings.Contains(strings.ToLower(targetUrl), "youtube.") || strings.Contains(strings.ToLower(targetUrl), "youtu.be") {
+		attempts[0] = append([]string{"--extractor-args", "youtube:player_client=android,web"}, attempts[0]...)
 	}
 	if isAudio {
-		args = append([]string{"--extract-audio", "--audio-format", "mp3"}, args...)
+		for i := range attempts {
+			attempts[i] = append([]string{"--extract-audio", "--audio-format", "mp3"}, attempts[i]...)
+		}
 	}
-	cmd := exec.CommandContext(ctx, "yt-dlp", args...)
-	fmt.Printf("🚀 [YT-DLP] Executing command for URL: %s\n", targetUrl)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
+
+	var lastErr error
+	var lastOut []byte
+	downloaded := false
+	for i, args := range attempts {
+		// Adhoori file reh gayi ho to agli try se pehle saaf karo.
+		if partial, _ := filepath.Glob(fmt.Sprintf("./data/%s.*", fileID)); len(partial) > 0 {
+			for _, p := range partial {
+				os.Remove(p)
+			}
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 150*time.Second)
+		cmd := exec.CommandContext(ctx, "yt-dlp", args...)
+		fmt.Printf("🚀 [YT-DLP] Try %d for URL: %s\n", i+1, targetUrl)
+		out, err := cmd.CombinedOutput()
+		cancel()
+		if err == nil {
+			downloaded = true
+			break
+		}
+		lastErr, lastOut = err, out
+		fmt.Printf("❌ [YT-DLP ERROR] try %d: %v\n%s\n", i+1, err, string(out))
+	}
+
+	if !downloaded && isTikTokURL(targetUrl) {
+		ext := "mp4"
+		if isAudio {
+			ext = "mp3"
+		}
+		fallbackPath := fmt.Sprintf("./data/%s.%s", fileID, ext)
+		fmt.Printf("🔄 [TT-FALLBACK] yt-dlp fail, tikwm try kar raha hoon: %s\n", targetUrl)
+		if err := downloadTikTokViaTikwm(targetUrl, fallbackPath, isAudio); err != nil {
+			fmt.Printf("❌ [TT-FALLBACK ERROR]: %v (yt-dlp last error: %v)\n%s\n", err, lastErr, string(lastOut))
+		} else {
+			downloaded = true
+		}
+	}
+
+	if !downloaded {
 		stopAnim()
-		fmt.Printf("❌ [YT-DLP ERROR]: %v\n%s\n", err, string(out))
-		replyMessage(client, v, "❌ *Download Failed:* Link private/blocked hai ya platform ne rok diya. Dusra link try karo.")
+		fmt.Printf("❌ [YT-DLP ERROR] all tries failed: %v\n%s\n", lastErr, string(lastOut))
+		replyMessage(client, v, "❌ *Download Failed:* Platform ne server se download rok diya, fallback bhi fail ho gaya. Koi dusra public link try karo — private video nahi chalegi.")
 		react(client, v, "❌")
 		return
 	}
