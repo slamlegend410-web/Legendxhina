@@ -41,6 +41,7 @@ var (
 	geminiGood  = "" // jo model/version chal jaye wo yaad rakho (fast)
 	geminiModels []string // ListModels se mile latest models (cache)
 	geminiModelsAt time.Time
+	geminiBlocked = make(map[string]time.Time) // quota (429) wale models 1 ghanta skip
 )
 
 func aiTable() {
@@ -552,6 +553,19 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 			targets = append(targets, t)
 		}
 	}
+	// Quota khatam (429) wale models ko 1 ghanta try hi na karo — reply fast rahega
+	aiMu.Lock()
+	filtered := []target{}
+	for _, t := range targets {
+		if until, bad := geminiBlocked[t.model]; bad && time.Now().Before(until) && t.version+"/"+t.model != good {
+			continue
+		}
+		filtered = append(filtered, t)
+	}
+	aiMu.Unlock()
+	if len(filtered) > 0 {
+		targets = filtered
+	}
 	var lastErr error
 	for _, t := range targets {
 		endpoint := "https://generativelanguage.googleapis.com/" + t.version + "/models/" + t.model + ":generateContent"
@@ -569,6 +583,11 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 			flat := strings.Join(strings.Fields(string(body)), " ")
 			lastErr = fmt.Errorf("gemini %s/%s status %d: %.300s", t.version, t.model, resp.StatusCode, flat)
 			fmt.Printf("⚠️ [AI] gemini try fail %s/%s status %d: %.200s\n", t.version, t.model, resp.StatusCode, flat)
+			if resp.StatusCode == 429 {
+				aiMu.Lock()
+				geminiBlocked[t.model] = time.Now().Add(time.Hour)
+				aiMu.Unlock()
+			}
 			continue
 		}
 		var out struct {
