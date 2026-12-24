@@ -34,7 +34,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --production
 
-FROM python:3.10-slim-bookworm
+FROM python:3.11-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1
 
