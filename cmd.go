@@ -480,7 +480,14 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	
 	// ⚠️ 2. یہ آپ کا پرانا طریقہ ہے (اسے رہنے دیا ہے تاکہ پرانی کمانڈز نہ ٹوٹیں)
 	bodyClean := strings.ToLower(rawBody)
-	
+
+	// Command bot tak pohanchi ya nahi — group mein khamoshi wala masla
+	// isi log se pakda jayega (arrival hai to gate rok raha hai, nahi hai
+	// to group message bot tak aa hi nahi raha)
+	if settings.Prefix != "" && strings.HasPrefix(bodyClean, settings.Prefix) {
+		fmt.Printf("[CMD] group=%v chat=...%s sender=...%s owner=%v fromMe=%v mode=%s cmd=%.20s\n", isGroup, last4(v.Info.Chat.User), last4(v.Info.Sender.User), userIsOwner, v.Info.IsFromMe, settings.Mode, bodyClean)
+	}
+
 	if checkAntiSpam(client, v) {
 		return
 	}
@@ -564,20 +571,46 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	// 🚦 6. MODE & PERMISSION FILTERS
 	// ==========================================
 	if !userIsOwner {
-		// 🔥 پرائیویٹ موڈ: ڈی ایم (Private Chat) میں چلے گا، گروپس میں ہر غیر بندے کے لیے بلاک!
-		if settings.Mode == "private" && !strings.HasPrefix(bodyClean, "pair") { return }
-		
+		// Private mode: owner ke ilawa sab ki commands band.
+		// Khamoshi se rokne ke bajaye log karo, warna group mein
+		// "bot jawab hi nahi de raha" wala masla pakda nahi jata.
+		if settings.Mode == "private" && !strings.HasPrefix(bodyClean, "pair") {
+			if strings.HasPrefix(bodyClean, settings.Prefix) {
+				fmt.Printf("[MODE] private mode mein command roki group=%v sender=...%s cmd=%.20s\n", isGroup, last4(v.Info.Sender.User), bodyClean)
+			}
+			return
+		}
+
 		if settings.Mode == "admin" && isGroup {
 			groupInfo, err := client.GetGroupInfo(context.Background(), v.Info.Chat)
-			if err != nil { return }
+			if err != nil {
+				fmt.Printf("[MODE] admin mode group info fail: %v\n", err)
+				return
+			}
+			candidates := senderCandidateIDs(client, v)
 			isAdmin := false
 			for _, p := range groupInfo.Participants {
-				if p.JID.User == v.Info.Sender.ToNonAD().User && (p.IsAdmin || p.IsSuperAdmin) {
-					isAdmin = true
+				if !(p.IsAdmin || p.IsSuperAdmin) {
+					continue
+				}
+				pIDs := []string{p.JID.ToNonAD().User, resolveLIDToPN(client, p.JID.ToNonAD()).User}
+				for _, pid := range pIDs {
+					for _, cid := range candidates {
+						if pid != "" && pid == cid {
+							isAdmin = true
+						}
+					}
+				}
+				if isAdmin {
 					break
 				}
 			}
-			if !isAdmin { return }
+			if !isAdmin {
+				if strings.HasPrefix(bodyClean, settings.Prefix) {
+					fmt.Printf("[MODE] admin mode mein non-admin command roki sender=...%s cmd=%.20s\n", last4(v.Info.Sender.User), bodyClean)
+				}
+				return
+			}
 		}
 	}
 
@@ -603,8 +636,12 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 
 	// 🕵️ 2. چیک کریں کہ میسج بھیجنے والا نمبر کونسا ہے
 	senderNum := v.Info.Sender.User
-	if v.Info.Sender.Server == types.HiddenUserServer && !v.Info.SenderAlt.IsEmpty() {
-		senderNum = v.Info.SenderAlt.User
+	if v.Info.Sender.Server == types.HiddenUserServer {
+		if !v.Info.SenderAlt.IsEmpty() {
+			senderNum = v.Info.SenderAlt.User
+		} else {
+			senderNum = resolveLIDToPN(client, v.Info.Sender.ToNonAD()).User
+		}
 	}
 
 	isSuperOwner := false

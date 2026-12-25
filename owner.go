@@ -268,43 +268,74 @@ func cleanNumber(s string) string {
 	return result.String()
 }
 
-func isOwner(client *whatsmeow.Client, v *events.Message) bool {
-	// یہاں آپ اپنے ملٹیپل اونر نمبرز ہارڈ کوڈ کر سکتے ہیں
-	// فارمیٹ کا کوئی مسئلہ نہیں، یہ خود کلین کر لے گا
-	ownerNumbers := []string{
-		"258282891518031",       // نارمل نمبر
-		"923181391319",    // پلس اور اسپیس کے ساتھ
-	//	"92-333-1234567",     // ڈیش کے ساتھ
+// Sender ki saari mumkin IDs: asal number, hidden LID, SenderAlt,
+// aur LID se resolve hua asal number. Group mein WhatsApp aksar sirf
+// LID bhejta hai — sirf ek ID match karne se owner pehchana nahi jata
+// aur private/admin mode mein har group command chup chaap ruk jati hai.
+func last4(s string) string {
+	if len(s) <= 4 {
+		return s
 	}
-
-	// بوٹ کا اپنا اصلی نمبر نکالیں
-	botJID := client.Store.ID.ToNonAD().User 
-	
-	// سینڈر کا اصلی نمبر نکالنے کی لاجک (LID Bypass)
-	realSender := v.Info.Sender.ToNonAD().User
-	if v.Info.Sender.Server == types.HiddenUserServer && !v.Info.SenderAlt.IsEmpty() {
-		realSender = v.Info.SenderAlt.ToNonAD().User
-	}
-
-	// 1. اگر سینڈر کا نمبر اور بوٹ کا نمبر سیم ہے، تو وہ اونر ہے!
-	if realSender == botJID {
-		return true
-	}
-
-	// 2. ہارڈ کوڈ کیے گئے نمبرز کو کلین کر کے میچ کریں
-	for _, num := range ownerNumbers {
-		cleanedNum := cleanNumber(num)
-		
-		// اگر کلین کیا ہوا نمبر سینڈر کے نمبر سے میچ کر جائے
-		if realSender == cleanedNum {
-			return true
-		}
-	}
-
-	// اگر کوئی بھی میچ نہ ہو تو False ریٹرن کریں
-	return false
+	return s[len(s)-4:]
 }
 
+func senderCandidateIDs(client *whatsmeow.Client, v *events.Message) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	add := func(id string) {
+		id = cleanNumber(id)
+		if id != "" && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	add(v.Info.Sender.ToNonAD().User)
+	if !v.Info.SenderAlt.IsEmpty() {
+		add(v.Info.SenderAlt.ToNonAD().User)
+		add(resolveLIDToPN(client, v.Info.SenderAlt.ToNonAD()).User)
+	}
+	add(resolveLIDToPN(client, v.Info.Sender.ToNonAD()).User)
+	return out
+}
+
+func isOwner(client *whatsmeow.Client, v *events.Message) bool {
+	ownerNumbers := []string{
+		"258282891518031",
+		"923181391319",
+		"923427735164",
+		"22626223300779",
+	}
+	candidates := senderCandidateIDs(client, v)
+	// Bot ka apna number / apni LID bhi owner hai
+	if client != nil && client.Store != nil {
+		if client.Store.ID != nil {
+			candidates = append(candidates, "__BOT__"+cleanNumber(client.Store.ID.ToNonAD().User))
+		}
+		if client.Store.LID != nil {
+			candidates = append(candidates, "__BOT__"+cleanNumber(client.Store.LID.ToNonAD().User))
+		}
+	}
+	botIDs := map[string]bool{}
+	plain := []string{}
+	for _, c := range candidates {
+		if strings.HasPrefix(c, "__BOT__") {
+			botIDs[strings.TrimPrefix(c, "__BOT__")] = true
+		} else {
+			plain = append(plain, c)
+		}
+	}
+	for _, id := range plain {
+		if botIDs[id] {
+			return true
+		}
+		for _, num := range ownerNumbers {
+			if id == cleanNumber(num) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // ==========================================
 // 👑 DYNAMIC OWNER CHECK (Calls)

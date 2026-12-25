@@ -528,11 +528,19 @@ func isGroupAdmin(client *whatsmeow.Client, v *events.Message) bool {
 		return false
 	}
 
-	senderNum := v.Info.Sender.ToNonAD().User
+	candidates := senderCandidateIDs(client, v)
 
 	for _, participant := range groupInfo.Participants {
-		if participant.JID.User == senderNum && (participant.IsAdmin || participant.IsSuperAdmin) {
-			return true 
+		if !(participant.IsAdmin || participant.IsSuperAdmin) {
+			continue
+		}
+		pIDs := []string{participant.JID.ToNonAD().User, resolveLIDToPN(client, participant.JID.ToNonAD()).User}
+		for _, pid := range pIDs {
+			for _, cid := range candidates {
+				if pid != "" && pid == cid {
+					return true
+				}
+			}
 		}
 	}
 
