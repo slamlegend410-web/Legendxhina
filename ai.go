@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 )
 
@@ -27,6 +28,7 @@ type AISession struct {
 	ChatJID    string
 	HistoryKey string
 	SilentError bool
+	StartedAt  time.Time
 }
 
 var (
@@ -37,6 +39,8 @@ var (
 	aiPersona   = make(map[string]string)
 	aiHistory   = make(map[string][]AIMessage)
 	aiLastReply = make(map[string]time.Time)
+	aiDisabledAt = make(map[string]time.Time)
+	aiGlobalOffAt time.Time
 	aiLoaded    = make(map[string]bool)
 	geminiGood  = "" // jo model/version chal jaye wo yaad rakho (fast)
 	geminiModels []string // ListModels se mile latest models (cache)
@@ -69,14 +73,57 @@ func loadAIChat(chat string) (bool, string) {
 	return enabled, persona
 }
 
-func saveAIChat(chat string, enabled bool, persona string) {
+func saveAIChat(chat string, enabled bool, persona string) error {
 	aiMu.Lock()
 	aiEnabled[chat], aiPersona[chat], aiLoaded[chat] = enabled, persona, true
 	aiMu.Unlock()
 	aiTable()
-	if CRMDB != nil {
-		CRMDB.Exec("INSERT INTO ai_chat_settings (chat_jid, enabled, persona) VALUES ($1,$2,$3) ON CONFLICT (chat_jid) DO UPDATE SET enabled=$2, persona=$3", chat, enabled, persona)
+	if CRMDB == nil {
+		return fmt.Errorf("database connected nahi hai")
 	}
+	_, err := CRMDB.Exec("INSERT INTO ai_chat_settings (chat_jid, enabled, persona) VALUES ($1,$2,$3) ON CONFLICT (chat_jid) DO UPDATE SET enabled=$2, persona=$3", chat, enabled, persona)
+	return err
+}
+
+// DM mein chat kabhi LID aur kabhi asli number se aati hai — dono ko ek hi
+// key par rakho, warna .ai on ek key par aur .ai off dusri key par save hoga
+// aur AI band hi nahi hoga. Group JID waisi ki waisi rehti hai.
+func aiChatKey(client *whatsmeow.Client, v *events.Message) string {
+	jid := v.Info.Chat.ToNonAD()
+	if jid.Server == types.HiddenUserServer {
+		jid = resolveLIDToPN(client, jid)
+	}
+	return jid.String()
+}
+
+// .ai off ke baad AI ke purane jawab ko reply karne par bhi baat jaari na ho,
+// is liye us chat ke cached AI sessions saaf kar do aur waqt note kar lo taake
+// pehle se chal raha (in-flight) reply bhi ruk jaye.
+func clearAIChatCache(chat string) {
+	aiMu.Lock()
+	for id, sess := range aiCache {
+		if sess.ChatJID == chat {
+			delete(aiCache, id)
+		}
+	}
+	aiDisabledAt[chat] = time.Now()
+	aiMu.Unlock()
+}
+
+func saveAIChatOffAll() error {
+	aiMu.Lock()
+	for k := range aiEnabled {
+		aiEnabled[k] = false
+	}
+	aiCache = make(map[string]AISession)
+	aiGlobalOffAt = time.Now()
+	aiMu.Unlock()
+	aiTable()
+	if CRMDB == nil {
+		return fmt.Errorf("database connected nahi hai")
+	}
+	_, err := CRMDB.Exec("UPDATE ai_chat_settings SET enabled=FALSE")
+	return err
 }
 
 func aiSystemPrompt(chat string) string {
@@ -95,23 +142,42 @@ Rules:
 }
 
 func handleAICommand(client *whatsmeow.Client, v *events.Message, query string, cmd string, isOwner bool) {
-	chat := v.Info.Chat.String()
+	chat := aiChatKey(client, v)
 	q := strings.TrimSpace(query)
 	lower := strings.ToLower(q)
 	enabled, persona := loadAIChat(chat)
 
 	switch {
+	case lower == "off all" || lower == "all off" || lower == "offall":
+		if !isOwner {
+			replyMessage(client, v, "❌ AI on/off sirf owner kar sakta hai.")
+			return
+		}
+		err := saveAIChatOffAll()
+		fmt.Printf("[AI] OFF ALL saveErr=%v\n", err)
+		if err != nil {
+			replyMessage(client, v, "⚠️ AI sab chats mein is waqt band kar diya hai, lekin database mein save nahi hua — restart ke baad kahin phir ON ho sakta hai.")
+		} else {
+			replyMessage(client, v, "🤖 *AI Chat sab chats mein OFF!*\nAb sirf `.ai <sawal>` par jawab milega, khud se reply nahi karega.")
+		}
+		return
 	case lower == "on" || lower == "off":
 		if !isOwner {
 			replyMessage(client, v, "❌ AI on/off sirf owner kar sakta hai.")
 			return
 		}
 		on := lower == "on"
-		saveAIChat(chat, on, persona)
-		if on {
+		err := saveAIChat(chat, on, persona)
+		fmt.Printf("[AI] chat=%s enabled=%v saveErr=%v\n", chat, on, err)
+		if !on {
+			clearAIChatCache(chat)
+		}
+		if err != nil {
+			replyMessage(client, v, "⚠️ AI is waqt ke liye band/on kar diya hai, lekin database mein save nahi hua — restart ke baad purani setting wapas aa sakti hai.")
+		} else if on {
 			replyMessage(client, v, "🤖 *AI Chat ON!*\nAb is chat mein jo bhi message aayega, AI khud reply karega. Band karne ke liye `.ai off`")
 		} else {
-			replyMessage(client, v, "🤖 *AI Chat OFF!*\nSirf `.ai <sawal>` par jawab milega.")
+			replyMessage(client, v, "🤖 *AI Chat OFF!*\nIs chat mein AI khud se reply nahi karega, purane AI jawab ko reply karne par bhi nahi. Sirf `.ai <sawal>` par jawab milega.\nBaaki chats mein bhi band karna hai to `.ai off all` likho.")
 		}
 		return
 	case lower == "status":
@@ -131,7 +197,9 @@ func handleAICommand(client *whatsmeow.Client, v *events.Message, query string, 
 			replyMessage(client, v, "Example: `.ai set gali wala desi roast dost ban ja`")
 			return
 		}
-		saveAIChat(chat, enabled, newPersona)
+		if err := saveAIChat(chat, enabled, newPersona); err != nil {
+			fmt.Printf("[AI] style save fail chat=%s err=%v\n", chat, err)
+		}
 		replyMessage(client, v, "✅ *AI Style Set!*\n"+newPersona+"\n\nAb `.ai on` karo ya `.ai <baat>` likho.")
 		return
 	case lower == "reset":
@@ -139,7 +207,9 @@ func handleAICommand(client *whatsmeow.Client, v *events.Message, query string, 
 			replyMessage(client, v, "❌ AI reset sirf owner kar sakta hai.")
 			return
 		}
-		saveAIChat(chat, enabled, "")
+		if err := saveAIChat(chat, enabled, ""); err != nil {
+			fmt.Printf("[AI] reset save fail chat=%s err=%v\n", chat, err)
+		}
 		aiMu.Lock()
 		for k := range aiHistory {
 			if strings.HasPrefix(k, chat+"|") {
@@ -157,7 +227,7 @@ func handleAICommand(client *whatsmeow.Client, v *events.Message, query string, 
 	react(client, v, "🧠")
 	historyKey := chat + "|" + v.Info.Sender.User
 	session := AISession{
-		SenderID: v.Info.Sender.User, ChatJID: chat, HistoryKey: historyKey,
+		SenderID: v.Info.Sender.User, ChatJID: chat, HistoryKey: historyKey, StartedAt: time.Now(),
 		Messages: append([]AIMessage{{Role: "system", Content: aiSystemPrompt(chat)}}, aiGetHistory(historyKey)...),
 	}
 	session.Messages = append(session.Messages, AIMessage{Role: "user", Content: q})
@@ -181,15 +251,17 @@ func checkAIChat(client *whatsmeow.Client, v *events.Message, rawBody string, pr
 	if prefix != "" && strings.HasPrefix(rawBody, prefix) {
 		return false
 	}
-	chat := v.Info.Chat.String()
+	chat := aiChatKey(client, v)
 
 	// AI ke purane jawab ko reply kiya hai to wohi baat jaari rakho
+	// (.ai off par cache saaf ho jata hai, is liye off ke baad ye nahi chalega)
 	if ext := v.Message.GetExtendedTextMessage(); ext != nil && ext.GetContextInfo() != nil {
 		qID := ext.GetContextInfo().GetStanzaID()
 		aiMu.Lock()
 		session, ok := aiCache[qID]
 		aiMu.Unlock()
 		if ok && qID != "" {
+			session.StartedAt = time.Now()
 			session.Messages = append(session.Messages, AIMessage{Role: "user", Content: rawBody})
 			if len(session.Messages) > 16 {
 				session.Messages = append([]AIMessage{session.Messages[0]}, session.Messages[len(session.Messages)-15:]...)
@@ -214,7 +286,7 @@ func checkAIChat(client *whatsmeow.Client, v *events.Message, rawBody string, pr
 
 	historyKey := chat + "|" + v.Info.Sender.User
 	session := AISession{
-		SenderID: v.Info.Sender.User, ChatJID: chat, HistoryKey: historyKey, SilentError: true,
+		SenderID: v.Info.Sender.User, ChatJID: chat, HistoryKey: historyKey, SilentError: true, StartedAt: time.Now(),
 		Messages: append([]AIMessage{{Role: "system", Content: aiSystemPrompt(chat)}}, aiGetHistory(historyKey)...),
 	}
 	session.Messages = append(session.Messages, AIMessage{Role: "user", Content: rawBody})
@@ -229,6 +301,7 @@ func HandleAIChatReply(client *whatsmeow.Client, v *events.Message, bodyClean st
 	if !ok {
 		return false
 	}
+	session.StartedAt = time.Now()
 	session.Messages = append(session.Messages, AIMessage{Role: "user", Content: bodyClean})
 	go processAndSendAI(client, v, session)
 	return true
@@ -247,6 +320,13 @@ func processAndSendAI(client *whatsmeow.Client, v *events.Message, session AISes
 	}
 	defer func() { <-aiCallSem }()
 
+	if session.SilentError {
+		if enabled, _ := loadAIChat(session.ChatJID); !enabled {
+			fmt.Printf("[AI] off chat ka reply roka chat=%s\n", session.ChatJID)
+			return
+		}
+	}
+
 	reply, err := askAI(session.Messages)
 	if err != nil || strings.TrimSpace(reply) == "" {
 		fmt.Printf("❌ [AI] sab providers fail: %v\n", err)
@@ -257,6 +337,15 @@ func processAndSendAI(client *whatsmeow.Client, v *events.Message, session AISes
 		return
 	}
 	reply = strings.TrimSpace(reply)
+	// .ai off ke baad pehle se chal raha reply bhi na jaye
+	aiMu.Lock()
+	disabledAt := aiDisabledAt[session.ChatJID]
+	globalOffAt := aiGlobalOffAt
+	aiMu.Unlock()
+	if !session.StartedAt.IsZero() && (disabledAt.After(session.StartedAt) || globalOffAt.After(session.StartedAt)) {
+		fmt.Printf("[AI] off ke baad purana reply roka chat=%s\n", session.ChatJID)
+		return
+	}
 	msgID := replyMessage(client, v, reply)
 	session.Messages = append(session.Messages, AIMessage{Role: "assistant", Content: reply})
 
