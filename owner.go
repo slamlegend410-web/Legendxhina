@@ -311,7 +311,7 @@ func isOwner(client *whatsmeow.Client, v *events.Message) bool {
 		if client.Store.ID != nil {
 			candidates = append(candidates, "__BOT__"+cleanNumber(client.Store.ID.ToNonAD().User))
 		}
-		if client.Store.LID != nil {
+		if !client.Store.LID.IsEmpty() {
 			candidates = append(candidates, "__BOT__"+cleanNumber(client.Store.LID.ToNonAD().User))
 		}
 	}
