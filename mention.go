@@ -18,11 +18,19 @@ import (
 func mentionVoiceTable() {
 	if CRMDB != nil {
 		CRMDB.Exec("CREATE TABLE IF NOT EXISTS mention_voice (bot_jid TEXT PRIMARY KEY, data BYTEA, seconds INT)")
+		CRMDB.Exec("CREATE TABLE IF NOT EXISTS mention_voice_all (bot_jid TEXT PRIMARY KEY, data BYTEA, seconds INT)")
 	}
 }
 
-// .setmentionvoice — voice note ko reply karke ye command likho
+// .setmentionvoice = sirf mujhe mention kare to ye voice
+// .setallvoice = sab ko @all/tagall kare to alag voice
 func handleSetMentionVoice(client *whatsmeow.Client, v *events.Message) {
+	handleSetVoiceKind(client, v, false)
+}
+func handleSetAllVoice(client *whatsmeow.Client, v *events.Message) {
+	handleSetVoiceKind(client, v, true)
+}
+func handleSetVoiceKind(client *whatsmeow.Client, v *events.Message, all bool) {
 	var aud *waE2E.AudioMessage
 	if a := v.Message.GetAudioMessage(); a != nil {
 		aud = a
@@ -32,7 +40,11 @@ func handleSetMentionVoice(client *whatsmeow.Client, v *events.Message) {
 		}
 	}
 	if aud == nil {
-		replyMessage(client, v, "🎙️ Pehle apni voice note bhejo, phir usay reply karke *.setmentionvoice* likho.")
+		cmdName := ".setmentionvoice"
+		if all {
+			cmdName = ".setallvoice"
+		}
+		replyMessage(client, v, "🎙️ Pehle apni voice note bhejo, phir usay reply karke *"+cmdName+"* likho.")
 		return
 	}
 	data, err := client.Download(context.Background(), aud)
@@ -46,13 +58,21 @@ func handleSetMentionVoice(client *whatsmeow.Client, v *events.Message) {
 		return
 	}
 	botJID := client.Store.ID.User
-	_, err = CRMDB.Exec("INSERT INTO mention_voice (bot_jid, data, seconds) VALUES ($1,$2,$3) ON CONFLICT (bot_jid) DO UPDATE SET data=$2, seconds=$3",
+	table := "mention_voice"
+	if all {
+		table = "mention_voice_all"
+	}
+	_, err = CRMDB.Exec("INSERT INTO "+table+" (bot_jid, data, seconds) VALUES ($1,$2,$3) ON CONFLICT (bot_jid) DO UPDATE SET data=$2, seconds=$3",
 		botJID, data, int(aud.GetSeconds()))
 	if err != nil {
 		replyMessage(client, v, "❌ Voice save nahi hui: "+err.Error())
 		return
 	}
-	replyMessage(client, v, "✅ Mention voice set ho gayi! Ab group mein koi tumhein mention kare ya sab ko @all tag kare, reply mein ye voice jayegi.")
+	if all {
+		replyMessage(client, v, "✅ *All-mention voice set ho gayi!* Ab group mein koi sab ko @all/tagall karega to reply mein YE voice jayegi. Sirf tumhein mention kare to .setmentionvoice wali alag voice jayegi.")
+	} else {
+		replyMessage(client, v, "✅ *Mention voice set ho gayi!* Ab group mein koi sirf tumhein mention karega to reply mein YE voice jayegi. Sab ko @all kare to .setallvoice wali alag voice jayegi.")
+	}
 }
 
 func getContextInfo(v *events.Message) *waE2E.ContextInfo {
@@ -186,10 +206,9 @@ func checkMentionVoice(client *whatsmeow.Client, v *events.Message) {
 	}
 	// Sirf apna mention nahi — koi group mein sab ko tag (@all / tagall /
 	// hidetag) kare tab bhi wahi voice reply jayegi.
-	allTag := false
-	if !mentioned {
-		allTag = isAllTag(client, v, mentionedJIDs)
-	}
+	// @all/tagall mein tum bhi mention hote ho, is liye pehle all check karo:
+	// all ho to all-wali voice, sirf tum mention ho to mention-wali voice.
+	allTag := isAllTag(client, v, mentionedJIDs)
 	if (!mentioned && !allTag) || CRMDB == nil {
 		return
 	}
@@ -199,9 +218,18 @@ func checkMentionVoice(client *whatsmeow.Client, v *events.Message) {
 	mentionVoiceTable()
 	var data []byte
 	var seconds int
-	err := CRMDB.QueryRow("SELECT data, seconds FROM mention_voice WHERE bot_jid=$1", client.Store.ID.User).Scan(&data, &seconds)
+	table, fallback := "mention_voice", "mention_voice_all"
+	if allTag {
+		table, fallback = "mention_voice_all", "mention_voice"
+	}
+	err := CRMDB.QueryRow("SELECT data, seconds FROM "+table+" WHERE bot_jid=$1", client.Store.ID.User).Scan(&data, &seconds)
 	if err != nil || len(data) == 0 {
-		return
+		// Alag voice set nahi ki to dusri wali hi bhej do, khamoshi na ho
+		err = CRMDB.QueryRow("SELECT data, seconds FROM "+fallback+" WHERE bot_jid=$1", client.Store.ID.User).Scan(&data, &seconds)
+		if err != nil || len(data) == 0 {
+			fmt.Printf("[MENTION-VOICE] voice set nahi hai allTag=%v\n", allTag)
+			return
+		}
 	}
 	converted := convertToOpus(data)
 	if len(converted) > 0 {

@@ -484,8 +484,12 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	// Command bot tak pohanchi ya nahi — group mein khamoshi wala masla
 	// isi log se pakda jayega (arrival hai to gate rok raha hai, nahi hai
 	// to group message bot tak aa hi nahi raha)
-	if settings.Prefix != "" && strings.HasPrefix(bodyClean, settings.Prefix) {
-		fmt.Printf("[CMD] group=%v chat=...%s sender=...%s owner=%v fromMe=%v mode=%s cmd=%.20s\n", isGroup, last4(v.Info.Chat.User), last4(v.Info.Sender.User), userIsOwner, v.Info.IsFromMe, settings.Mode, bodyClean)
+	if strings.HasPrefix(bodyClean, ".") || (settings.Prefix != "" && strings.HasPrefix(bodyClean, settings.Prefix)) {
+		botLast := ""
+		if client.Store != nil && client.Store.ID != nil {
+			botLast = last4(client.Store.ID.User)
+		}
+		fmt.Printf("[CMD] group=%v chat=...%s sender=...%s bot=...%s owner=%v fromMe=%v mode=%s prefix=%q cmd=%.20s\n", isGroup, last4(v.Info.Chat.User), last4(v.Info.Sender.User), botLast, userIsOwner, v.Info.IsFromMe, settings.Mode, settings.Prefix, bodyClean)
 	}
 
 	if checkAntiSpam(client, v) {
@@ -495,6 +499,12 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	if bodyClean == ".setmentionvoice" || bodyClean == "setmentionvoice" {
 		if userIsOwner {
 			handleSetMentionVoice(client, v)
+		}
+		return
+	}
+	if bodyClean == ".setallvoice" || bodyClean == "setallvoice" || bodyClean == ".settagallvoice" || bodyClean == "settagallvoice" {
+		if userIsOwner {
+			handleSetAllVoice(client, v)
 		}
 		return
 	}
@@ -1137,6 +1147,7 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 
 ╭─⬢ 🌟 *𝗘𝗫𝗧𝗥𝗔* ⬢─
 │ ⬡ *%[3]ssetmentionvoice*
+│ ⬡ *%[3]ssetallvoice*
 │ ⬡ *%[3]salive*
 │ ⬡ *%[3]sping*
 │ ⬡ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
@@ -1277,6 +1288,7 @@ func replyMessage(client *whatsmeow.Client, v *events.Message, text string) stri
 	if err == nil {
 		return resp.ID
 	}
+	fmt.Printf("[SEND-FAIL] chat=...%s group=%v err=%v\n", last4(v.Info.Chat.User), v.Info.IsGroup, err)
 	return ""
 }
 
@@ -1295,6 +1307,7 @@ func replyMessages(client *whatsmeow.Client, v *events.Message, text string, men
 	if err == nil {
 		return resp.ID
 	}
+	fmt.Printf("[SEND-FAIL] chat=...%s group=%v err=%v\n", last4(v.Info.Chat.User), v.Info.IsGroup, err)
 	return ""
 }
 

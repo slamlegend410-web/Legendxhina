@@ -609,7 +609,7 @@ func geminiAI(key string, messages []AIMessage) (string, error) {
 			gen["thinkingConfig"] = map[string]interface{}{"thinkingBudget": 0}
 		} else if strings.Contains(model, "gemini-3") {
 			// New models default zyada sochte hain, reply slow ho jata hai
-			gen["thinkingConfig"] = map[string]interface{}{"thinkingLevel": "minimal"}
+			gen["thinkingConfig"] = map[string]interface{}{"thinkingLevel": "low"}
 		}
 		payloadMap := map[string]interface{}{"contents": contents, "generationConfig": gen}
 		if system != "" {
