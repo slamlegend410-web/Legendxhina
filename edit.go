@@ -154,7 +154,7 @@ func handleToImg(client *whatsmeow.Client, v *events.Message) {
 			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
 			MediaKey: up.MediaKey, Mimetype: proto.String("image/png"),
 			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
-			FileLength: proto.Uint64(uint64(len(imgData))), Caption: proto.String("🎨 ✨ HINA ❤️ x 🔥 LEGEND ✨"),
+			FileLength: proto.Uint64(uint64(len(imgData))), Caption: proto.String("🎨 ✨ MA LEGEND ✨"),
 			ContextInfo: &waProto.ContextInfo{ StanzaID: proto.String(v.Info.ID), Participant: proto.String(v.Info.Sender.String()), QuotedMessage: v.Message },
 		},
 	})
@@ -216,7 +216,7 @@ func handleToVideo(client *whatsmeow.Client, v *events.Message, isGif bool) {
 			MediaKey: up.MediaKey, Mimetype: proto.String("video/mp4"),
 			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
 			FileLength: proto.Uint64(uint64(len(vidData))), GifPlayback: proto.Bool(isGif),
-			Caption: proto.String("🎨✨ HINA ❤️ x 🔥 LEGEND ✨"),
+			Caption: proto.String("🎨✨ MA LEGEND ✨"),
 			ContextInfo: &waProto.ContextInfo{ StanzaID: proto.String(v.Info.ID), Participant: proto.String(v.Info.Sender.String()), QuotedMessage: v.Message },
 		},
 	})
@@ -471,7 +471,7 @@ func handleRemini(client *whatsmeow.Client, v *events.Message) {
 			URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
 			MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
 			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
-			FileLength: proto.Uint64(uint64(len(imgData))), Caption: proto.String("✨ *Remini Enhanced* — LEGEND x HINA"),
+			FileLength: proto.Uint64(uint64(len(imgData))), Caption: proto.String("✨ *Remini Enhanced* — MA LEGEND"),
 			ContextInfo: &waProto.ContextInfo{StanzaID: proto.String(v.Info.ID), Participant: proto.String(v.Info.Sender.String()), QuotedMessage: v.Message},
 		},
 	})

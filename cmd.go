@@ -1030,7 +1030,7 @@ func sendMenuButtons(client *whatsmeow.Client, v *events.Message, prefix string)
 		prefix = "."
 	}
 	interactiveMsg := &waE2E.InteractiveMessage{
-		Body:   &waE2E.InteractiveMessage_Body{Text: proto.String("👑 *LEGEND x HINA*\nNeeche button tap karo 👇")},
+		Body:   &waE2E.InteractiveMessage_Body{Text: proto.String("👑 *MA LEGEND*\nNeeche button tap karo 👇")},
 		Footer: &waE2E.InteractiveMessage_Footer{Text: proto.String("Powered by MA LEGEND")},
 		InteractiveMessage: &waE2E.InteractiveMessage_NativeFlowMessage_{
 			NativeFlowMessage: &waE2E.InteractiveMessage_NativeFlowMessage{
@@ -1067,7 +1067,7 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 
 	// 🔥 %[1]s = Mode, %[2]s = Uptime, %[3]s = Prefix 
 	// اس ٹرک کی وجہ سے ہمیں بار بار settings.Prefix نہیں لکھنا پڑے گا!
-	menu := fmt.Sprintf("╭─❲ ⚡ *LEGEND x HINA* ⚡ ❳─\n"+
+	menu := fmt.Sprintf("╭─❲ ⚡ *MA LEGEND* ⚡ ❳─\n"+
 		"│ 👤 *User:* %[4]s\n"+
 		"│ 👑 *Owner:* MA LEGEND\n"+
 		"│ 🟢 *Status:* Connected 🟢\n"+
@@ -2180,7 +2180,7 @@ func handleSendButtons(client *whatsmeow.Client, v *events.Message) {
 			Text: proto.String("🔗 *JOIN OUR COMMUNITIES*\n\nTap the buttons below to join our WhatsApp and Telegram groups."),
 		},
 		Footer: &waE2E.InteractiveMessage_Footer{
-			Text: proto.String("HINA x LEGEND Official! ❤️🔥!"),
+			Text: proto.String("MA LEGEND Official! ❤️🔥!"),
 		},
 		InteractiveMessage: &waE2E.InteractiveMessage_NativeFlowMessage_{
 			NativeFlowMessage: &waE2E.InteractiveMessage_NativeFlowMessage{

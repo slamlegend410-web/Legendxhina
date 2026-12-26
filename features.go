@@ -101,7 +101,7 @@ func handleGroupJoinLeave(client *whatsmeow.Client, v *events.GroupInfo) {
 	}
 	for _, jid := range v.Join {
 		num := jid.ToNonAD().User
-		msg := fmt.Sprintf("👋 *Welcome* @%s!\n\n👑 *%s* mein khush amdeed!\n🤖 LEGEND x HINA Bot\n📢 Channel: https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x", num, groupName)
+		msg := fmt.Sprintf("👋 *Welcome* @%s!\n\n👑 *%s* mein khush amdeed!\n🤖 MA LEGEND Bot\n📢 Channel: https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x", num, groupName)
 		client.SendMessage(context.Background(), v.JID, &waProto.Message{
 			ExtendedTextMessage: &waProto.ExtendedTextMessage{
 				Text: proto.String(msg),

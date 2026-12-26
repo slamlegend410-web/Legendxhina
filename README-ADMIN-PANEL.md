@@ -1,4 +1,4 @@
-# 👑 LEGEND x HINA — Admin Panel Guide
+# 👑 MA LEGEND — Admin Panel Guide
 
 ## Panel kahan khulega?
 Bot deploy hone ke baad browser mein apni bot wali website ke aakhir mein `/admin` lagao:

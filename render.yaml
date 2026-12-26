@@ -1,10 +1,10 @@
-# Render Blueprint — LEGEND x HINA Bot + Admin Panel
+# Render Blueprint — MA LEGEND Bot + Admin Panel
 # Render dashboard mein: New > Blueprint > ye repo select karo.
 # ADMIN_KEY khud generate ho jayegi (Render dashboard > Environment mein dikhegi),
 # DATABASE_URL neeche wale Postgres se automatically jud jayega.
 services:
   - type: web
-    name: legend-x-hina-bot
+    name: ma-legend-bot
     runtime: docker
     plan: free
     region: singapore
@@ -14,13 +14,13 @@ services:
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:
-          name: legend-hina-db
+          name: ma-legend-db
           property: connectionString
       # Optional: AI commands ke liye apni Groq key yahan dashboard se add karo
       # - key: GROQ_API_KEY
       #   sync: false
 
 databases:
-  - name: legend-hina-db
+  - name: ma-legend-db
     plan: free
     region: singapore

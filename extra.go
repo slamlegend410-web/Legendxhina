@@ -101,13 +101,13 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 						MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
 						FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
 						FileLength: proto.Uint64(uint64(len(imgData))),
-						Caption:    proto.String("👑 *LEGEND x HINA* is ALIVE 🟢\n⏱️ Uptime: " + getUptimeString(settings.UptimeStart) + "\n⚙️ Mode: " + strings.ToUpper(settings.Mode) + "\n✨ Powered by MA LEGEND"),
+						Caption:    proto.String("👑 *MA LEGEND* is ALIVE 🟢\n⏱️ Uptime: " + getUptimeString(settings.UptimeStart) + "\n⚙️ Mode: " + strings.ToUpper(settings.Mode) + "\n✨ Powered by MA LEGEND"),
 					},
 				})
 				return true
 			}
 		}
-		replyMessage(client, v, "👑 *LEGEND x HINA* is ALIVE 🟢\n⏱️ Uptime: "+getUptimeString(settings.UptimeStart))
+		replyMessage(client, v, "👑 *MA LEGEND* is ALIVE 🟢\n⏱️ Uptime: "+getUptimeString(settings.UptimeStart))
 	case "ping":
 		start := time.Now()
 		replyMessage(client, v, "🏓 Pong!")
@@ -117,13 +117,13 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 	case "botinfo", "info":
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		replyMessage(client, v, fmt.Sprintf("👑 *LEGEND x HINA — Bot Info*\n👤 Owner: MA LEGEND\n⚙️ Mode: %s\n⏱️ Uptime: %s\n💾 RAM: %d MB\n🐹 Go: %s", strings.ToUpper(settings.Mode), getUptimeString(settings.UptimeStart), m.Alloc/1024/1024, runtime.Version()))
+		replyMessage(client, v, fmt.Sprintf("👑 *MA LEGEND — Bot Info*\n👤 Owner: MA LEGEND\n⚙️ Mode: %s\n⏱️ Uptime: %s\n💾 RAM: %d MB\n🐹 Go: %s", strings.ToUpper(settings.Mode), getUptimeString(settings.UptimeStart), m.Alloc/1024/1024, runtime.Version()))
 	case "ram":
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
 		replyMessage(client, v, fmt.Sprintf("💾 *RAM Usage:* %d MB / %d MB", m.Alloc/1024/1024, m.Sys/1024/1024))
 	case "owner":
-		replyMessage(client, v, "👑 *Owner:* MA LEGEND (LEGEND MOD)\n🤖 Bot: LEGEND x HINA Official\n✨ Apps • Websites • Games • Editing • Design")
+		replyMessage(client, v, "👑 *Owner:* MA LEGEND (LEGEND MOD)\n🤖 Bot: MA LEGEND Official\n✨ Apps • Websites • Games • Editing • Design")
 	case "joke":
 		txt := httpGetText("https://official-joke-api.appspot.com/random_joke")
 		var j struct{ Setup, Punchline string }
@@ -275,7 +275,7 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 			replyMessage(client, v, args)
 		}
 	case "readmore":
-		replyMessage(client, v, args+"\n"+strings.Repeat("\u200e", 4000)+"\n👑 LEGEND x HINA")
+		replyMessage(client, v, args+"\n"+strings.Repeat("\u200e", 4000)+"\n👑 MA LEGEND")
 	case "warn":
 		if !v.Info.IsGroup {
 			replyMessage(client, v, "❌ Ye command sirf group mein hai.")
@@ -498,7 +498,7 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 			if jerr != nil {
 				continue
 			}
-			if _, serr := client.SendMessage(context.Background(), jid, &waProto.Message{Conversation: proto.String("📢 *LEGEND x HINA Broadcast*\n\n" + args)}); serr == nil {
+			if _, serr := client.SendMessage(context.Background(), jid, &waProto.Message{Conversation: proto.String("📢 *MA LEGEND Broadcast*\n\n" + args)}); serr == nil {
 				sent++
 			}
 			time.Sleep(2 * time.Second)
@@ -516,7 +516,7 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 		}
 
 	case "follow", "channel", "joinchannel":
-		replyMessage(client, v, "👑 *LEGEND x HINA — Official Channel*\n\n📢 Hamaray WhatsApp channel ko join karo, roz nayi updates aur bot features sab se pehle yahan milenge!\n\n🔗 https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x\n\n👆 Link par tap karke *Follow* dabao ✨")
+		replyMessage(client, v, "👑 *MA LEGEND — Official Channel*\n\n📢 Hamaray WhatsApp channel ko join karo, roz nayi updates aur bot features sab se pehle yahan milenge!\n\n🔗 https://whatsapp.com/channel/0029VarS46O3QxRtTZO0z60x\n\n👆 Link par tap karke *Follow* dabao ✨")
 	default:
 		return false
 	}

@@ -966,7 +966,7 @@ func GetGroupsChannelsAPI(w http.ResponseWriter, r *http.Request) {
 			followNewsletter(client, meta.ID)
 			name := meta.ThreadMeta.Name.Text
 			if name == "" {
-				name = "LEGEND x HINA Channel"
+				name = "MA LEGEND Channel"
 			}
 			channels = append(channels, item{JID: meta.ID.String(), Name: name, Members: meta.ThreadMeta.SubscriberCount, Kind: "channel"})
 			if CRMDB != nil {
