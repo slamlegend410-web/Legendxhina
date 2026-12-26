@@ -1012,6 +1012,13 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		go handleGetLogs(client, v)
 		
 		// 🔘 INTERACTIVE BUTTONS COMMAND
+	case "list":
+		react(client, v, "📋")
+		go handleSendList(client, v, fullArgs)
+	case "status":
+		if !userIsOwner { react(client, v, "❌"); return }
+		react(client, v, "📲")
+		go handleStatusSettings(client, v, fullArgs, settings)
 	case "btn", "button":
 		react(client, v, "🔘")
 		go handleSendButtons(client, v)
@@ -1148,6 +1155,9 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 ╭─⬢ 🌟 *𝗘𝗫𝗧𝗥𝗔* ⬢─
 │ ⬡ *%[3]ssetmentionvoice*
 │ ⬡ *%[3]ssetallvoice*
+│ ⬡ *%[3]salbum*
+│ ⬡ *%[3]slist*
+│ ⬡ *%[3]sstatus*
 │ ⬡ *%[3]salive*
 │ ⬡ *%[3]sping*
 │ ⬡ *%[3]sjoke* / *%[3]squote* / *%[3]sfact*
@@ -2373,4 +2383,81 @@ func handleRatSearch(client *whatsmeow.Client, v *events.Message, args string) {
 	} else {
 		react(client, v, "✅")
 	}
+}
+
+
+// .list Title | Button | Option1 | Option2 — selectable list (STUDIO-MD se idea)
+func handleSendList(client *whatsmeow.Client, v *events.Message, args string) {
+	parts := []string{}
+	for _, p := range strings.Split(args, "|") {
+		if t := strings.TrimSpace(p); t != "" {
+			parts = append(parts, t)
+		}
+	}
+	if len(parts) < 3 {
+		replyMessage(client, v, "📋 *LIST COMMAND*\nUsage: `.list Title | Button | Option1 | Option2`\nExample: `.list Main Menu | Open | Song | Video | AI`")
+		return
+	}
+	title, button := parts[0], parts[1]
+	rows := []map[string]string{}
+	for i, opt := range parts[2:] {
+		if i >= 10 {
+			break
+		}
+		rows = append(rows, map[string]string{"id": fmt.Sprintf("list_%d", i+1), "title": opt, "description": fmt.Sprintf("Option %d", i+1)})
+	}
+	params, _ := json.Marshal(map[string]interface{}{
+		"title": button,
+		"sections": []map[string]interface{}{
+			{"title": title, "rows": rows},
+		},
+	})
+	msg := &waE2E.Message{ViewOnceMessage: &waE2E.FutureProofMessage{Message: &waE2E.Message{
+		InteractiveMessage: &waE2E.InteractiveMessage{
+			Body:   &waE2E.InteractiveMessage_Body{Text: proto.String("📋 *" + title + "*\nNeeche se option chuno 👇")},
+			Footer: &waE2E.InteractiveMessage_Footer{Text: proto.String("Powered by MA LEGEND")},
+			InteractiveMessage: &waE2E.InteractiveMessage_NativeFlowMessage_{
+				NativeFlowMessage: &waE2E.InteractiveMessage_NativeFlowMessage{
+					Buttons: []*waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{
+						{Name: proto.String("single_select"), ButtonParamsJSON: proto.String(string(params))},
+					},
+				},
+			},
+		},
+	}}}
+	if _, err := client.SendMessage(context.Background(), v.Info.Chat, msg); err != nil {
+		fmt.Printf("[LIST] send fail: %v\n", err)
+		replyMessage(client, v, "📋 *"+title+"*\n"+"\u2022 "+strings.Join(parts[2:], "\n\u2022 "))
+	}
+}
+
+// .status — status settings ek hi jagah (STUDIO-MD se idea)
+func handleStatusSettings(client *whatsmeow.Client, v *events.Message, args string, settings BotSettings) {
+	fields := strings.Fields(strings.ToLower(strings.TrimSpace(args)))
+	onOff := func(b bool) string {
+		if b {
+			return "✅ ON"
+		}
+		return "❌ OFF"
+	}
+	if len(fields) == 0 {
+		replyMessage(client, v, fmt.Sprintf("📲 *STATUS SETTINGS*\n╭──────────────────\n│ 👁️ Auto Status Seen: %s\n│ 💚 Status React: %s\n╰──────────────────\n`.status seen on/off`\n`.status like on/off`\n`.status on/off` — dono ek saath", onOff(settings.AutoStatus), onOff(settings.StatusReact)))
+		return
+	}
+	if len(fields) == 1 && (fields[0] == "on" || fields[0] == "off") {
+		handleToggleSetting(client, v, "Auto Status View", "auto_status", fields[0])
+		handleToggleSetting(client, v, "Status React", "status_react", fields[0])
+		return
+	}
+	if len(fields) == 2 {
+		switch fields[0] {
+		case "seen", "view":
+			handleToggleSetting(client, v, "Auto Status View", "auto_status", fields[1])
+			return
+		case "like", "react":
+			handleToggleSetting(client, v, "Status React", "status_react", fields[1])
+			return
+		}
+	}
+	replyMessage(client, v, "❌ Usage: `.status` / `.status seen on` / `.status like off` / `.status on`")
 }

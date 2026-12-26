@@ -93,6 +93,11 @@ var azkar = []string{
 func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args string, settings BotSettings) bool {
 	switch cmd {
 	case "alive":
+		loc, _ := time.LoadLocation("Asia/Karachi")
+		var mem runtime.MemStats
+		runtime.ReadMemStats(&mem)
+		aliveCaption := fmt.Sprintf("⚡ *MA LEGEND* — is Alive!\n╭──────────────────\n│ 🤖 *Bot:* MA LEGEND\n│ 👑 *Owner:* MA LEGEND\n│ ⏱️ *Uptime:* %s\n│ 💾 *RAM:* %d MB\n│ ⚙️ *Mode:* %s\n│ 🔑 *Prefix:* %s\n│ 📅 *Date:* %s\n╰──────────────────\n❝ System online. All functions nominal. ❞",
+			getUptimeString(settings.UptimeStart), mem.Alloc/1024/1024, strings.ToUpper(settings.Mode), settings.Prefix, time.Now().In(loc).Format("Mon, 02 Jan 2006, 03:04 PM"))
 		if imgData, err := base64.StdEncoding.DecodeString(menuImageBase64); err == nil {
 			if up, upErr := client.Upload(context.Background(), imgData, whatsmeow.MediaImage); upErr == nil {
 				client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
@@ -101,13 +106,42 @@ func handleExtraCommand(client *whatsmeow.Client, v *events.Message, cmd, args s
 						MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
 						FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
 						FileLength: proto.Uint64(uint64(len(imgData))),
-						Caption:    proto.String("👑 *MA LEGEND* is ALIVE 🟢\n⏱️ Uptime: " + getUptimeString(settings.UptimeStart) + "\n⚙️ Mode: " + strings.ToUpper(settings.Mode) + "\n✨ Powered by MA LEGEND"),
+						Caption:    proto.String(aliveCaption),
 					},
 				})
 				return true
 			}
 		}
-		replyMessage(client, v, "👑 *MA LEGEND* is ALIVE 🟢\n⏱️ Uptime: "+getUptimeString(settings.UptimeStart))
+		replyMessage(client, v, aliveCaption)
+	case "album":
+		ci := getContextInfo(v)
+		if ci == nil || ci.GetStanzaID() == "" || CRMDB == nil {
+			replyMessage(client, v, "🖼️ *ALBUM*\nPhoto/video ko reply karke `.album` likho, bot use album style mein dobara bhej dega.")
+			return true
+		}
+		var data []byte
+		var kind string
+		if err := CRMDB.QueryRow("SELECT data, media_type FROM crm_media WHERE msg_id=$1", ci.GetStanzaID()).Scan(&data, &kind); err != nil || len(data) == 0 {
+			replyMessage(client, v, "❌ Ye media saved nahi hai (purani ho sakti hai). Nayi photo/video bhej kar usay reply karke `.album` likho.")
+			return true
+		}
+		if kind == "video" {
+			up, err := client.Upload(context.Background(), data, whatsmeow.MediaVideo)
+			if err != nil { replyMessage(client, v, "❌ Album bhejna fail ho gaya."); return true }
+			client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{VideoMessage: &waProto.VideoMessage{
+				URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath), MediaKey: up.MediaKey,
+				Mimetype: proto.String("video/mp4"), FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+				FileLength: proto.Uint64(uint64(len(data))), Caption: proto.String("🖼️ *MA LEGEND Album*"),
+			}})
+		} else {
+			up, err := client.Upload(context.Background(), data, whatsmeow.MediaImage)
+			if err != nil { replyMessage(client, v, "❌ Album bhejna fail ho gaya."); return true }
+			client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{ImageMessage: &waProto.ImageMessage{
+				URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath), MediaKey: up.MediaKey,
+				Mimetype: proto.String("image/jpeg"), FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
+				FileLength: proto.Uint64(uint64(len(data))), Caption: proto.String("🖼️ *MA LEGEND Album*"),
+			}})
+		}
 	case "ping":
 		start := time.Now()
 		replyMessage(client, v, "🏓 Pong!")
