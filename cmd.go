@@ -825,6 +825,9 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	case "antibot":
 		if !userIsOwner && !isGroupAdmin(client, v) { react(client, v, "❌"); return }
 		go handleGroupToggle(client, v, "Anti-Bot", "antibot", fullArgs)
+	case "goodbye", "left":
+		if !userIsOwner && !isGroupAdmin(client, v) { react(client, v, "❌"); return }
+		go handleGoodbyeToggle(client, v, fullArgs)
 	case "welcome":
 		if !userIsOwner && !isGroupAdmin(client, v) { react(client, v, "❌"); return }
 		go handleGroupToggle(client, v, "Welcome Message", "welcome", fullArgs)
@@ -1193,6 +1196,7 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 │ ⬡ *%[3]santistatus* [on/off]
 │ ⬡ *%[3]santibot* [on/off]
 │ ⬡ *%[3]swelcome* [on/off]
+│ ⬡ *%[3]sgoodbye* [on/off]
 
 
 ╭─⬢ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬* ⬢─

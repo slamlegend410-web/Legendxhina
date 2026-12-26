@@ -109,6 +109,7 @@ func initSettingsDB() {
 	addColumnSafe("group_settings", "antistatus", "BOOLEAN DEFAULT 0")
 	addColumnSafe("group_settings", "antibot", "BOOLEAN DEFAULT 0")
 	addColumnSafe("group_settings", "welcome", "BOOLEAN DEFAULT 0")
+	addColumnSafe("group_settings", "goodbye_off", "BOOLEAN DEFAULT 0")
 	addColumnSafe("group_settings", "antidelete", "BOOLEAN DEFAULT 0")
 
 	// 4. آٹو کلین اپ (24 گھنٹے پرانے میسجز ڈیلیٹ کرنے کے لیے)
