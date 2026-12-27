@@ -247,8 +247,13 @@ func getBotSettings(client *whatsmeow.Client) BotSettings {
 	if err == sql.ErrNoRows {
 		now := time.Now().Unix()
 		// اگر نیا یوزر ہے تو ڈیفالٹ سیٹنگز انسرٹ کریں
-		settingsDB.Exec("INSERT INTO bot_settings (jid, uptime_start) VALUES (?, ?)", cleanJID, now)
-		return BotSettings{Prefix: ".", Mode: "public", UptimeStart: now}
+		var inheritMode string
+		settingsDB.QueryRow("SELECT COALESCE(mode,'public') FROM bot_settings LIMIT 1").Scan(&inheritMode)
+		if inheritMode == "" {
+			inheritMode = "public"
+		}
+		settingsDB.Exec("INSERT INTO bot_settings (jid, uptime_start, mode) VALUES (?, ?, ?)", cleanJID, now, inheritMode)
+		return BotSettings{Prefix: ".", Mode: inheritMode, UptimeStart: now}
 	}
 	
 	return settings
@@ -417,15 +422,33 @@ func handleSetPrefix(client *whatsmeow.Client, v *events.Message, newPrefix stri
 }
 
 func handleMode(client *whatsmeow.Client, v *events.Message, mode string) {
-	mode = strings.ToLower(mode)
+	mode = strings.ToLower(strings.TrimSpace(mode))
+	if mode == "" {
+		replyMessage(client, v, "🤖 Current mode: *"+strings.ToUpper(getBotSettings(client).Mode)+"*\nUsage: `.mode public` / `.mode private` / `.mode admin`")
+		return
+	}
 	if mode != "public" && mode != "private" && mode != "admin" {
 		replyMessage(client, v, "❌ Invalid mode!\nAvailable modes: `public`, `private`, `admin`")
 		return
 	}
 	cleanJID := client.Store.ID.ToNonAD().User
-	settingsDB.Exec("INSERT OR IGNORE INTO bot_settings (jid) VALUES (?)", cleanJID)
-	settingsDB.Exec("UPDATE bot_settings SET mode = ? WHERE jid = ?", mode, cleanJID)
-	replyMessage(client, v, fmt.Sprintf("✅ Bot mode has been successfully set to *%s*", strings.ToUpper(mode)))
+	if _, err := settingsDB.Exec("INSERT OR IGNORE INTO bot_settings (jid) VALUES (?)", cleanJID); err != nil {
+		replyMessage(client, v, "❌ Database error: "+err.Error())
+		return
+	}
+	// Mode GLOBAL hai: saare paired numbers par lagao. Pehle sirf ek
+	// number ki row update hoti thi, baaki numbers public rehte thay
+	// aur bot private hota hi nahi tha.
+	if _, err := settingsDB.Exec("UPDATE bot_settings SET mode = ?", mode); err != nil {
+		replyMessage(client, v, "❌ Database error: "+err.Error())
+		return
+	}
+	if got := getBotSettings(client).Mode; got != mode {
+		replyMessage(client, v, "❌ Mode save nahi hua (abhi: "+got+")")
+		return
+	}
+	fmt.Printf("[MODE] mode set=%s bot=...%s\n", mode, last4(cleanJID))
+	replyMessage(client, v, fmt.Sprintf("✅ Bot mode has been successfully set to *%s* (saare numbers par)", strings.ToUpper(mode)))
 }
 
 func getUptimeString(startTime int64) string {

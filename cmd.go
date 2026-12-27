@@ -521,7 +521,8 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		return // اگر لنک تھا اور ڈیلیٹ ہو گیا ہے، تو مزید پروسیسنگ یہیں روک دیں!
 	}
 	// 🤖 AI chat mode (.ai on) + AI jawab ko reply = baat jaari
-	if checkAIChat(client, v, rawBody, settings.Prefix) {
+	// Private mode mein owner ke ilawa kisi ko AI jawab bhi nahi
+	if !(settings.Mode == "private" && !userIsOwner) && checkAIChat(client, v, rawBody, settings.Prefix) {
 		return
 	}
 
