@@ -82,7 +82,7 @@ func PanelStatsAPI(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(stats)
 }
 
-// ---------- Welcome / Goodbye ----------
+// ---------- Welcome (goodbye/left message removed) ----------
 func handleGroupJoinLeave(client *whatsmeow.Client, v *events.GroupInfo) {
 	var welcomeOn int
 	settingsDB.QueryRow("SELECT COALESCE(welcome,0) FROM group_settings WHERE group_jid = ?", v.JID.User).Scan(&welcomeOn)
@@ -92,8 +92,6 @@ func handleGroupJoinLeave(client *whatsmeow.Client, v *events.GroupInfo) {
 	// Welcome default ON hai jab tak .welcome off na kiya jaye
 	var off int
 	settingsDB.QueryRow("SELECT COUNT(*) FROM group_settings WHERE group_jid = ? AND welcome = 0", v.JID.User).Scan(&off)
-	var goodbyeOff int
-	settingsDB.QueryRow("SELECT COALESCE(MAX(goodbye_off),0) FROM group_settings WHERE group_jid = ?", v.JID.User).Scan(&goodbyeOff)
 	groupName := "Group"
 	if info, err := client.GetGroupInfo(context.Background(), v.JID); err == nil && info.Name != "" {
 		groupName = info.Name
@@ -112,44 +110,8 @@ func handleGroupJoinLeave(client *whatsmeow.Client, v *events.GroupInfo) {
 		})
 	}
 	}
-	if goodbyeOff == 0 {
-	for _, jid := range v.Leave {
-		num := jid.ToNonAD().User
-		msg := fmt.Sprintf("👋 @%s group chor gaya. Allah Hafiz!", num)
-		client.SendMessage(context.Background(), v.JID, &waProto.Message{
-			ExtendedTextMessage: &waProto.ExtendedTextMessage{
-				Text: proto.String(msg),
-				ContextInfo: &waProto.ContextInfo{
-					MentionedJID: []string{jid.String()},
-				},
-			},
-		})
-	}
-	}
 }
 
-// .goodbye on/off — left wala message alag se band/chalu
-func handleGoodbyeToggle(client *whatsmeow.Client, v *events.Message, args string) {
-	args = strings.ToLower(strings.TrimSpace(args))
-	if args != "on" && args != "off" {
-		replyMessage(client, v, "❌ Usage: `.goodbye on` ya `.goodbye off`")
-		return
-	}
-	offVal := 0
-	if args == "off" {
-		offVal = 1
-	}
-	if _, err := settingsDB.Exec("INSERT OR IGNORE INTO group_settings (group_jid) VALUES (?)", v.Info.Chat.User); err != nil {
-		replyMessage(client, v, "❌ Database error: "+err.Error())
-		return
-	}
-	if _, err := settingsDB.Exec("UPDATE group_settings SET goodbye_off = ? WHERE group_jid = ?", offVal, v.Info.Chat.User); err != nil {
-		replyMessage(client, v, "❌ Database error: "+err.Error())
-		return
-	}
-	react(client, v, "✅")
-	replyMessage(client, v, "✅ *Goodbye (left) Message* is now turned *"+strings.ToUpper(args)+"* for this group.")
-}
 
 // ---------- Anti-spam (flood) ----------
 var spamMu sync.Mutex
