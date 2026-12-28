@@ -113,43 +113,6 @@ func handleGroupJoinLeave(client *whatsmeow.Client, v *events.GroupInfo) {
 }
 
 
-// ---------- Anti-spam (flood) ----------
-var spamMu sync.Mutex
-var spamTrack = map[string][]int64{}
-
-func checkAntiSpam(client *whatsmeow.Client, v *events.Message) bool {
-	if !v.Info.IsGroup || v.Info.IsFromMe {
-		return false
-	}
-	key := v.Info.Chat.String() + ":" + v.Info.Sender.String()
-	now := time.Now().Unix()
-	spamMu.Lock()
-	times := []int64{}
-	for _, t := range spamTrack[key] {
-		if now-t < 10 {
-			times = append(times, t)
-		}
-	}
-	times = append(times, now)
-	spamTrack[key] = times
-	count := len(times)
-	if count >= 6 {
-		spamTrack[key] = nil
-	}
-	spamMu.Unlock()
-	if count >= 6 {
-		num := v.Info.Sender.ToNonAD().User
-		client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
-			ExtendedTextMessage: &waProto.ExtendedTextMessage{
-				Text: proto.String(fmt.Sprintf("⚠️ @%s spam band karo! Bohat tez messages bhej rahe ho.", num)),
-				ContextInfo: &waProto.ContextInfo{
-					MentionedJID: []string{v.Info.Sender.String()},
-				},
-			},
-		})
-		return true
-	}
-	return false
-}
+// Anti-spam removed at owner request 2026-12-28
 
 var _ = strings.TrimSpace

@@ -492,9 +492,6 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		fmt.Printf("[CMD] group=%v chat=...%s sender=...%s bot=...%s owner=%v fromMe=%v mode=%s prefix=%q cmd=%.20s\n", isGroup, last4(v.Info.Chat.User), last4(v.Info.Sender.User), botLast, userIsOwner, v.Info.IsFromMe, settings.Mode, settings.Prefix, bodyClean)
 	}
 
-	if checkAntiSpam(client, v) {
-		return
-	}
 	go checkMentionVoice(client, v)
 	if bodyClean == ".setmentionvoice" || bodyClean == "setmentionvoice" {
 		if userIsOwner {
