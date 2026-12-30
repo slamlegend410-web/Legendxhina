@@ -1219,23 +1219,19 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 	strings.ToUpper(settings.Mode), uptimeStr, settings.Prefix,
 		menuUserName(v), time.Now().In(time.FixedZone("PKT", 5*3600)).Format("Monday, January 2, 2006"), menuRAM())
 
-	// Menu video ke sath bhejo (poster zoom video, GIF style)
-	if vidData, err := base64.StdEncoding.DecodeString(menuVideoBase64); err == nil && len(vidData) > 0 {
-		if up, upErr := client.Upload(context.Background(), vidData, whatsmeow.MediaVideo); upErr == nil {
+	// Menu picture ke sath bhejo (MA ki TOP 3X TEAM image)
+	if imgData, err := base64.StdEncoding.DecodeString(menuTopImageBase64); err == nil && len(imgData) > 0 {
+		if up, upErr := client.Upload(context.Background(), imgData, whatsmeow.MediaImage); upErr == nil {
 			client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
-				VideoMessage: &waProto.VideoMessage{
+				ImageMessage: &waProto.ImageMessage{
 					URL: proto.String(up.URL), DirectPath: proto.String(up.DirectPath),
-					MediaKey: up.MediaKey, Mimetype: proto.String("video/mp4"),
+					MediaKey: up.MediaKey, Mimetype: proto.String("image/jpeg"),
 					FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256,
-					FileLength:  proto.Uint64(uint64(len(vidData))),
-					Seconds:     proto.Uint32(8),
-					Width:       proto.Uint32(720),
-					Height:      proto.Uint32(900),
-					GifPlayback: proto.Bool(false),
-					Caption:     proto.String(menu),
+					FileLength: proto.Uint64(uint64(len(imgData))),
+					Width: proto.Uint32(1024), Height: proto.Uint32(1024),
+					Caption: proto.String(menu),
 				},
 			})
-			// Poster ke foran baad tap walay buttons (website jaisa feel)
 			sendMenuButtons(client, v, settings.Prefix)
 			return
 		}
@@ -1249,7 +1245,7 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 				Participant:   proto.String("0@s.whatsapp.net"), // 👈 ویریفائیڈ لک کے لیے
 				RemoteJID:     proto.String("status@broadcast"), // 🔥 یہ لائن اسے "Status" کا روپ دے گی!
 				QuotedMessage: &waProto.Message{
-					Conversation: proto.String("💫 𝗛𝗜𝗡𝗔 ❤️ x 🔥 𝗟𝗘𝗚𝗘𝗡𝗗 💫 Official Bot ✅"),
+					Conversation: proto.String("🔥 𝗠𝗔 𝗟𝗘𝗚𝗘𝗡𝗗 🔥 Official Bot ✅"),
 				},
 			},
 		},
