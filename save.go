@@ -181,7 +181,7 @@ func saveMediaBytes(client *whatsmeow.Client, msgID, mediaType string, mediaMsg 
 		return false
 	}
 	// Bohat bari single file database mein mat dalo (disk phir bhar jayegi)
-	if len(mediaBytes) > 25*1024*1024 {
+	if len(mediaBytes) > 10*1024*1024 {
 		fmt.Printf("⚠️ [MEDIA SAVE] Media bohat bari hai (%d bytes), save nahi ki\n", len(mediaBytes))
 		return false
 	}

@@ -1013,6 +1013,9 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 	case "list":
 		react(client, v, "📋")
 		go handleSendList(client, v, fullArgs)
+	case "cleardb", "clearmedia", "dbclear":
+		if !userIsOwner { react(client, v, "❌"); return }
+		go handleClearDB(client, v)
 	case "status":
 		if !userIsOwner { react(client, v, "❌"); return }
 		react(client, v, "📲")
@@ -1196,6 +1199,7 @@ func sendMainMenu(client *whatsmeow.Client, v *events.Message, settings BotSetti
 ╭─⬢ 👑 *𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬* ⬢─
 │ ⬡ *%[3]ssetprefix* [symbol]
 │ ⬡ *%[3]smode* [public/private]
+│ ⬡ *%[3]scleardb*
 │ ⬡ *%[3]salwaysonline* [on/off]
 │ ⬡ *%[3]sautoread* [on/off]
 │ ⬡ *%[3]sautoreact* [on/off]

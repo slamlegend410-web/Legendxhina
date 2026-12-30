@@ -1,8 +1,12 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"time"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/types/events"
 )
 
 // Database space bachao.
@@ -16,7 +20,7 @@ import (
 //  2. Total media size 150MB se zyada ho to sab se purani media pehle delete,
 //     jab tak size limit ke andar na aa jaye.
 //  3. 14 din se purane messages delete.
-const maxMediaBytes = 150 * 1024 * 1024 // 150MB
+const maxMediaBytes = 50 * 1024 * 1024 // 50MB
 
 func cleanupOnce() {
 	if CRMDB == nil {
@@ -76,4 +80,30 @@ func cleanupNow() {
 	}
 	cleanupOnce()
 	go cleanupLoop()
+}
+
+// .cleardb — owner command: saari saved media + messages ek saath saaf,
+// aur VACUUM FULL se disk ki jagah asal mein wapas.
+func handleClearDB(client *whatsmeow.Client, v *events.Message) {
+	if CRMDB == nil {
+		replyMessage(client, v, "❌ Database connected nahi hai.")
+		return
+	}
+	var before int64
+	CRMDB.QueryRow("SELECT pg_database_size(current_database())").Scan(&before)
+	replyMessage(client, v, fmt.Sprintf("🧹 Database saaf kar raha hoon... (abhi %d MB hai)", before/(1024*1024)))
+	for _, q := range []string{
+		"TRUNCATE crm_media",
+		"TRUNCATE crm_messages",
+		"VACUUM FULL crm_media",
+		"VACUUM FULL crm_messages",
+	} {
+		if _, err := CRMDB.Exec(q); err != nil {
+			replyMessage(client, v, "❌ Clear fail: "+err.Error())
+			return
+		}
+	}
+	var after int64
+	CRMDB.QueryRow("SELECT pg_database_size(current_database())").Scan(&after)
+	replyMessage(client, v, fmt.Sprintf("✅ *Database saaf ho gayi!*\n📦 Pehle: %d MB\n📦 Ab: %d MB\n🗑️ Saari saved media aur messages delete.", before/(1024*1024), after/(1024*1024)))
 }
