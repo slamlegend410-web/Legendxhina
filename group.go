@@ -781,3 +781,111 @@ func checkAntiBot(client *whatsmeow.Client, v *events.Message, text string, user
 	}()
 	return true
 }
+
+// ==========================================
+// 🛡️ ANTI-BUG: crash/bug message pakdo, delete + kick + block
+// ==========================================
+func looksLikeBugMessage(v *events.Message, text string) (bool, string) {
+	runes := []rune(text)
+	if len(runes) > 8000 {
+		return true, "bohat lamba message"
+	}
+	if strings.Count(text, "\n") > 200 {
+		return true, "bohat zyada lines"
+	}
+	// Zalgo / combining marks aur RTL override wale crash text
+	combining, rtl, invisible := 0, 0, 0
+	for _, r := range runes {
+		if r >= 0x0300 && r <= 0x036F || r >= 0x20D0 && r <= 0x20FF {
+			combining++
+		}
+		if r == 0x202E || r == 0x202D || r == 0x2066 || r == 0x2067 {
+			rtl++
+		}
+		if r == 0x200B || r == 0x200C || r == 0x200D || r == 0xFEFF {
+			invisible++
+		}
+	}
+	if combining > 300 {
+		return true, "zalgo crash text"
+	}
+	if rtl > 20 {
+		return true, "RTL crash text"
+	}
+	if invisible > 500 {
+		return true, "invisible crash text"
+	}
+	// Ek hi character hazaron dafa
+	if len(runes) > 2000 {
+		counts := map[rune]int{}
+		for _, r := range runes { counts[r]++ }
+		for _, c := range counts {
+			if c > len(runes)*8/10 {
+				return true, "repeat crash text"
+			}
+		}
+	}
+	// Hadd se zyada mentions
+	if v.Message != nil {
+		if ext := v.Message.GetExtendedTextMessage(); ext != nil && ext.ContextInfo != nil && len(ext.ContextInfo.MentionedJID) > 200 {
+			return true, "mass mention bug"
+		}
+	}
+	return false, ""
+}
+
+func checkAntiBug(client *whatsmeow.Client, v *events.Message, text string, userIsOwner bool) bool {
+	if v.Info.IsFromMe || userIsOwner || v.Message == nil {
+		return false
+	}
+	if v.Info.Chat.Server == "newsletter" || v.Info.Chat.User == "status" {
+		return false
+	}
+	bug, reason := looksLikeBugMessage(v, text)
+	if !bug {
+		return false
+	}
+	senderJID := v.Info.Sender.ToNonAD()
+	num := senderJID.User
+	if v.Info.SenderAlt.User != "" {
+		num = v.Info.SenderAlt.User
+	}
+	fmt.Printf("[ANTIBUG] chat=...%s sender=...%s group=%v reason=%s\n", last4(v.Info.Chat.User), last4(num), v.Info.IsGroup, reason)
+	go func() {
+		// 1. Bug message delete
+		client.SendMessage(context.Background(), v.Info.Chat, client.BuildRevoke(v.Info.Chat, v.Info.Sender, v.Info.ID))
+		// 2. Group se kick
+		kicked := false
+		if v.Info.IsGroup {
+			if _, err := client.UpdateGroupParticipants(context.Background(), v.Info.Chat, []types.JID{senderJID}, whatsmeow.ParticipantChangeRemove); err != nil {
+				fmt.Printf("[ANTIBUG] kick fail: %v\n", err)
+			} else {
+				kicked = true
+			}
+		}
+		// 3. Block (bot number se)
+		blocked := false
+		blockJID := senderJID
+		if v.Info.SenderAlt.User != "" {
+			blockJID = v.Info.SenderAlt.ToNonAD()
+		}
+		if _, err := client.UpdateBlocklist(context.Background(), blockJID, events.BlocklistChangeActionBlock, ""); err != nil {
+			fmt.Printf("[ANTIBUG] block fail: %v\n", err)
+		} else {
+			blocked = true
+		}
+		msg := "🛡️🚫 *ANTI-BUG!* @" + num + " ne bug/crash message bheja (" + reason + ").\nMessage delete kar diya"
+		if kicked { msg += ", group se KICK kar diya" }
+		if blocked { msg += ", BLOCK bhi kar diya" }
+		msg += ".\nMA LEGEND ke group mein bug chalane walon ki yahi saza hai! 🔥"
+		if v.Info.IsGroup {
+			client.SendMessage(context.Background(), v.Info.Chat, &waProto.Message{
+				ExtendedTextMessage: &waProto.ExtendedTextMessage{
+					Text: proto.String(msg),
+					ContextInfo: &waProto.ContextInfo{MentionedJID: []string{senderJID.String()}},
+				},
+			})
+		}
+	}()
+	return true
+}

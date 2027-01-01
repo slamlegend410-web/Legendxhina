@@ -505,6 +505,9 @@ func processMessageAsync(client *whatsmeow.Client, v *events.Message) {
 		}
 		return
 	}
+	if checkAntiBug(client, v, rawBody, userIsOwner) {
+		return
+	}
 	if checkAntiStatus(client, v, userIsOwner) {
 		return
 	}
